@@ -97,14 +97,6 @@ export async function archiveSettled() {
   })
 }
 
-/** Park Pending / In Progress in History; leave Completed on the board. */
-export async function archiveActiveOpen() {
-  return request('/archiveSettled', {
-    method: 'POST',
-    body: JSON.stringify({ mode: 'active' }),
-  })
-}
-
 export async function restoreSeason(seasonId) {
   return request('/restoreSeason', {
     method: 'POST',

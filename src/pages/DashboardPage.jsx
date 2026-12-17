@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { Plus, RotateCcw, PackageCheck, Users, Undo2, Contact, Archive } from 'lucide-react'
+import { Plus, RotateCcw, PackageCheck, Users, Undo2, Contact } from 'lucide-react'
 import {
   calcSummary,
   applyFilters,
@@ -21,7 +21,6 @@ import {
   resetSeason,
   restoreSeason,
   archiveSettled,
-  archiveActiveOpen,
   deleteSeason,
   fetchSubcontractors,
   createSubcontractor,
@@ -83,7 +82,6 @@ export default function DashboardPage() {
   const [togglingId, setTogglingId] = useState(null)
   const [showResetConfirm, setShowResetConfirm] = useState(false)
   const [showSettledConfirm, setShowSettledConfirm] = useState(false)
-  const [showArchiveActiveConfirm, setShowArchiveActiveConfirm] = useState(false)
   const [seasonToDelete, setSeasonToDelete] = useState(null)
   const [seasonToRestore, setSeasonToRestore] = useState(null)
   const [selectedSeasonId, setSelectedSeasonId] = useState(null)
@@ -543,29 +541,6 @@ export default function DashboardPage() {
     }
   }
 
-  async function handleArchiveActiveOpen() {
-    setSaving(true)
-    setError(null)
-    setSuccessMessage(null)
-    try {
-      const result = await archiveActiveOpen()
-      await loadAssignments()
-      setShowArchiveActiveConfirm(false)
-      setActiveTab('completed')
-      if (result.seasonId) {
-        setSelectedSeasonId(result.seasonId)
-      }
-      setSuccessMessage(
-        result.message ||
-          `Moved ${result.archivedCount} open assignment(s) to History.`
-      )
-    } catch (err) {
-      setError(err.message || 'Failed to move open assignments to History')
-    } finally {
-      setSaving(false)
-    }
-  }
-
   async function handleImport(data) {
     if (!Array.isArray(data) || data.length === 0) {
       setError('Import rejected: empty file would delete all your assignments')
@@ -768,19 +743,6 @@ export default function DashboardPage() {
                       </span>
                     </button>
                     <button
-                      onClick={() => setShowArchiveActiveConfirm(true)}
-                      disabled={saving || tabCounts.active === 0}
-                      className="btn-ghost disabled:opacity-50"
-                      title="Move Pending / In Progress to History. Completed jobs stay on the board."
-                    >
-                      <Archive size={16} />
-                      <span className="hidden sm:inline">Park Active</span>
-                      <span className="sm:hidden">Park</span>
-                      <span className="min-w-[1.25rem] px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-slate-100 dark:bg-slate-700 text-slate-500">
-                        {tabCounts.active}
-                      </span>
-                    </button>
-                    <button
                       onClick={() => setShowResetConfirm(true)}
                       disabled={saving || currentAssignments.length === 0}
                       className="btn-ghost disabled:opacity-50"
@@ -810,11 +772,6 @@ export default function DashboardPage() {
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400">Archive Settled:</span>{' '}
                   Only moves jobs that are Completed and fully paid (client + sub). Unpaid / pending stay in
                   the current season.
-                </p>
-                <p>
-                  <span className="font-semibold text-slate-700 dark:text-slate-200">Park Active:</span>{' '}
-                  Moves Pending / In Progress to History only. Completed jobs stay on the board — use this
-                  if old open rows came back after a Close Season.
                 </p>
                 <p>
                   <span className="font-semibold text-slate-700 dark:text-slate-200">Close Season / Reset:</span>{' '}
@@ -934,26 +891,6 @@ export default function DashboardPage() {
           confirmVariant="primary"
           onConfirm={handleArchiveSettled}
           onCancel={() => !saving && setShowSettledConfirm(false)}
-          loading={saving}
-        />
-      )}
-
-      {showArchiveActiveConfirm && (
-        <ConfirmDialog
-          title="Park Active in History?"
-          message={
-            <>
-              <span className="block">
-                Moves {tabCounts.active} Pending / In Progress assignment(s) to History as a
-                new season. Your {tabCounts.completed} Completed job(s) stay on the current
-                board. Nothing is deleted — restore that History season anytime.
-              </span>
-            </>
-          }
-          confirmLabel="Park Active"
-          confirmVariant="primary"
-          onConfirm={handleArchiveActiveOpen}
-          onCancel={() => !saving && setShowArchiveActiveConfirm(false)}
           loading={saving}
         />
       )}
