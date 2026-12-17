@@ -183,3 +183,28 @@ export async function deleteModule(id) {
     method: 'DELETE',
   })
 }
+
+// --- Groups (Group ID + module + member clients) via /clients?type=group ---
+export async function fetchGroups() {
+  return request('/clients?type=group')
+}
+
+export async function createGroup({ name, moduleCode = '', members = [] }) {
+  return request('/clients?type=group', {
+    method: 'POST',
+    body: JSON.stringify({ name, moduleCode, members, type: 'group' }),
+  })
+}
+
+export async function updateGroup(id, { name, moduleCode, members }) {
+  return request('/clients?type=group', {
+    method: 'PUT',
+    body: JSON.stringify({ id, name, moduleCode, members, type: 'group' }),
+  })
+}
+
+export async function deleteGroup(id) {
+  return request(`/clients?type=group&id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

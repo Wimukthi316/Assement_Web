@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { X, Save, Plus, Calculator, UserCheck } from 'lucide-react'
+import { X, Save, Plus, Calculator, UserCheck, UsersRound } from 'lucide-react'
 import {
   generateId,
   calcProfit,
@@ -12,6 +12,7 @@ import {
 } from '../utils/helpers.js'
 import SubcontractorSelect from './SubcontractorSelect.jsx'
 import ClientSelect from './ClientSelect.jsx'
+import GroupSelect from './GroupSelect.jsx'
 
 const EMPTY_FORM = {
   dateReceived: '',
@@ -29,6 +30,9 @@ const EMPTY_FORM = {
   subcontractorPaidAt: null,
   assignmentStatus: 'Pending',
   notes: '',
+  isGroupAssignment: false,
+  groupId: '',
+  groupMembers: [],
 }
 
 function toFormValues(assignment) {
@@ -53,6 +57,11 @@ function toFormValues(assignment) {
       paidAt && !isNaN(paidAt) ? toDateInputValue(paidAt) : '',
     subPaidTime:
       paidAt && !isNaN(paidAt) ? toTimeInputValue(paidAt) : '',
+    isGroupAssignment: Boolean(assignment.isGroupAssignment),
+    groupId: assignment.groupId || '',
+    groupMembers: Array.isArray(assignment.groupMembers)
+      ? assignment.groupMembers
+      : [],
   }
 }
 
@@ -126,6 +135,9 @@ export default function AssignmentForm({
   onCreateClient,
   modules = [],
   onCreateModule,
+  groups = [],
+  onCreateGroup,
+  onUpdateGroup,
   subcontractors = [],
   onCreateSubcontractor,
   selfName = 'Me',
@@ -155,12 +167,55 @@ export default function AssignmentForm({
     setErrors((e) => ({ ...e, [key]: undefined }))
   }
 
+  function addMember(name) {
+    const trimmed = (name || '').trim()
+    if (!trimmed) return
+    setForm((f) => {
+      const exists = (f.groupMembers || []).some(
+        (m) => m.toLowerCase() === trimmed.toLowerCase()
+      )
+      if (exists) return f
+      return { ...f, groupMembers: [...(f.groupMembers || []), trimmed] }
+    })
+    setErrors((e) => ({ ...e, groupMembers: undefined }))
+  }
+
+  function removeMember(name) {
+    setForm((f) => ({
+      ...f,
+      groupMembers: (f.groupMembers || []).filter(
+        (m) => m.toLowerCase() !== name.toLowerCase()
+      ),
+    }))
+  }
+
+  function applyGroup(group) {
+    if (!group) return
+    setForm((f) => ({
+      ...f,
+      isGroupAssignment: true,
+      groupId: group.name || f.groupId,
+      moduleCode: group.moduleCode || f.moduleCode,
+      groupMembers:
+        Array.isArray(group.members) && group.members.length > 0
+          ? group.members
+          : f.groupMembers,
+      clientName:
+        f.clientName ||
+        (Array.isArray(group.members) && group.members[0]) ||
+        f.clientName,
+    }))
+  }
+
   function validate() {
     const errs = {}
     if (!form.clientName.trim()) errs.clientName = 'Required'
     if (!form.moduleCode.trim()) errs.moduleCode = 'Required'
     if (!form.assignmentNumber.trim()) errs.assignmentNumber = 'Required'
     if (!form.dueDate) errs.dueDate = 'Required'
+    if (form.isGroupAssignment && !(form.groupMembers || []).length) {
+      errs.groupMembers = 'Add at least one client member for the group'
+    }
     if (form.clientPrice !== '' && isNaN(Number(form.clientPrice))) {
       errs.clientPrice = 'Must be a number'
     }
@@ -195,6 +250,11 @@ export default function AssignmentForm({
     const isSelf = Boolean(form.subcontractorIsSelf)
     const subPaid = isSelf ? true : Boolean(form.subcontractorPaidStatus)
     const { subPaidDate, subPaidTime, ...formRest } = form
+    const isGroup = Boolean(form.isGroupAssignment)
+    const groupMembers = isGroup
+      ? (form.groupMembers || []).map((m) => m.trim()).filter(Boolean)
+      : []
+    const groupId = isGroup ? (form.groupId || '').trim() : ''
     const record = {
       ...formRest,
       id: isEdit ? form.id : generateId(),
@@ -218,11 +278,33 @@ export default function AssignmentForm({
         )
       })(),
       subcontractorName: form.subcontractorName?.trim() || '',
+      isGroupAssignment: isGroup,
+      groupId,
+      groupMembers,
       createdAt: isEdit ? form.createdAt : new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }
     setSubmitting(true)
     try {
+      // Keep saved Group ID directory in sync when optional ID is present.
+      if (isGroup && groupId && onUpdateGroup) {
+        const existing = groups.find(
+          (g) => g.name.trim().toLowerCase() === groupId.toLowerCase()
+        )
+        if (existing?.id) {
+          await onUpdateGroup(existing.id, {
+            name: groupId,
+            moduleCode: record.moduleCode,
+            members: groupMembers,
+          })
+        } else if (onCreateGroup) {
+          await onCreateGroup({
+            name: groupId,
+            moduleCode: record.moduleCode,
+            members: groupMembers,
+          })
+        }
+      }
       await onSave(record)
     } catch {
       // Error is surfaced by App error banner
@@ -286,13 +368,135 @@ export default function AssignmentForm({
         {/* Scrollable form body */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 py-5 space-y-6">
+            {/* Section: Group (optional) */}
+            <section className="rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)]/60 p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-bg-elevated)] border border-[var(--color-line)] text-[var(--color-ink)]">
+                    <UsersRound size={16} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--color-ink)]">
+                      Group assignment
+                    </p>
+                    <p className="text-[11px] text-[var(--color-mute)] mt-0.5">
+                      Optional Group ID · member clients under that group · still 1 sub
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(form.isGroupAssignment)}
+                  aria-label={form.isGroupAssignment ? 'Group assignment on' : 'Group assignment off'}
+                  onClick={() => {
+                    const next = !form.isGroupAssignment
+                    setForm((f) => ({
+                      ...f,
+                      isGroupAssignment: next,
+                      ...(next
+                        ? {}
+                        : { groupId: '', groupMembers: [] }),
+                    }))
+                    setErrors((e) => ({ ...e, groupMembers: undefined }))
+                  }}
+                  className={`relative inline-flex h-9 w-[4.25rem] items-center rounded-full border-2 px-1 transition-colors ${
+                    form.isGroupAssignment
+                      ? 'bg-[var(--color-signal)] border-[var(--color-signal)] justify-end'
+                      : 'bg-[var(--color-bg-elevated)] border-[var(--color-line-strong)] justify-start'
+                  }`}
+                >
+                  <span
+                    className={`absolute text-[10px] font-bold uppercase tracking-wide ${
+                      form.isGroupAssignment
+                        ? 'left-2 text-zinc-950'
+                        : 'right-2 text-[var(--color-mute)]'
+                    }`}
+                  >
+                    {form.isGroupAssignment ? 'On' : 'Off'}
+                  </span>
+                  <span
+                    className={`relative z-[1] h-6 w-6 rounded-full bg-white shadow-md ring-1 ring-black/10 shrink-0 ${
+                      form.isGroupAssignment ? 'ml-auto' : ''
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {form.isGroupAssignment && (
+                <div className="space-y-4 anim-fade">
+                  <Field label="Group ID">
+                    <GroupSelect
+                      value={form.groupId}
+                      items={groups}
+                      onCreate={onCreateGroup}
+                      onChange={(name) => set('groupId', name)}
+                      onPick={applyGroup}
+                      disabled={isBusy}
+                    />
+                    <p className="text-[11px] text-[var(--color-mute)] mt-1.5">
+                      Optional — pick Mel-19 style IDs to auto-fill module + members
+                    </p>
+                  </Field>
+
+                  <Field label="Group members (clients)">
+                    <div className="flex flex-wrap gap-1.5 mb-2.5 min-h-[1.75rem]">
+                      {(form.groupMembers || []).length === 0 ? (
+                        <span className="text-xs text-[var(--color-mute)]">
+                          No members yet — pick from the list below
+                        </span>
+                      ) : (
+                        (form.groupMembers || []).map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => removeMember(m)}
+                            className="inline-flex items-start gap-1.5 max-w-full px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-bg-elevated)] border border-[var(--color-line-strong)] text-[var(--color-ink)] hover:border-[var(--color-danger)] text-left"
+                            title={`Remove ${m}`}
+                          >
+                            <span className="break-words whitespace-normal leading-snug">{m}</span>
+                            <X size={12} className="opacity-60 shrink-0 mt-0.5" />
+                          </button>
+                        ))
+                      )}
+                    </div>
+                    <ClientSelect
+                      value=""
+                      items={clients.filter(
+                        (c) =>
+                          !(form.groupMembers || []).some(
+                            (m) => m.toLowerCase() === c.name.toLowerCase()
+                          )
+                      )}
+                      variant="client"
+                      placeholder="Add a client member…"
+                      onCreate={async (name) => {
+                        const created = await onCreateClient?.(name)
+                        addMember(created?.name || name)
+                        return created
+                      }}
+                      onChange={(name) => {
+                        if (name) addMember(name)
+                      }}
+                    />
+                    <p className="text-[11px] text-[var(--color-mute)] mt-1.5">
+                      Full names stay visible in the list — tap a chip to remove
+                    </p>
+                    {errors.groupMembers && (
+                      <p className="text-xs text-rose-500 mt-1">{errors.groupMembers}</p>
+                    )}
+                  </Field>
+                </div>
+              )}
+            </section>
+
             {/* Section: Assignment Info */}
             <section>
               <p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4">
                 Assignment Details
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Client Name" required>
+                <Field label={form.isGroupAssignment ? 'Billing client' : 'Client Name'} required>
                   <ClientSelect
                     value={form.clientName}
                     items={clients}
@@ -303,6 +507,24 @@ export default function AssignmentForm({
                   />
                   {errors.clientName && (
                     <p className="text-xs text-rose-500 mt-1">{errors.clientName}</p>
+                  )}
+                  {form.isGroupAssignment && (form.groupMembers || []).length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {(form.groupMembers || []).map((m) => (
+                        <button
+                          key={`bill-${m}`}
+                          type="button"
+                          onClick={() => set('clientName', m)}
+                          className={`text-[11px] px-2 py-0.5 rounded-md border ${
+                            form.clientName.toLowerCase() === m.toLowerCase()
+                              ? 'chip-active'
+                              : 'chip-idle'
+                          }`}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </Field>
 

@@ -34,6 +34,9 @@ import {
   createModule,
   updateModule,
   deleteModule,
+  fetchGroups,
+  createGroup,
+  updateGroup,
 } from '../services/api.js'
 import Header from '../components/Header.jsx'
 import SummaryCards from '../components/SummaryCards.jsx'
@@ -64,6 +67,7 @@ export default function DashboardPage() {
   const [subcontractors, setSubcontractors] = useState([])
   const [clients, setClients] = useState([])
   const [modules, setModules] = useState([])
+  const [groups, setGroups] = useState([])
   const [showSubManager, setShowSubManager] = useState(false)
   const [showClientManager, setShowClientManager] = useState(false)
   const [directoryTab, setDirectoryTab] = useState('clients')
@@ -139,12 +143,23 @@ export default function DashboardPage() {
     }
   }, [user])
 
+  const loadGroups = useCallback(async () => {
+    if (!user) return
+    try {
+      const data = await fetchGroups()
+      setGroups(Array.isArray(data) ? data : [])
+    } catch {
+      // Non-fatal: group picker still works with inline add.
+    }
+  }, [user])
+
   useEffect(() => {
     if (!user) return
     loadSubcontractors()
     loadClients()
     loadModules()
-  }, [user, loadSubcontractors, loadClients, loadModules])
+    loadGroups()
+  }, [user, loadSubcontractors, loadClients, loadModules, loadGroups])
 
   const handleCreateSubcontractor = useCallback(async (name) => {
     const created = await createSubcontractor(name)
@@ -230,6 +245,31 @@ export default function DashboardPage() {
     await deleteModule(id)
     setModules((prev) => prev.filter((m) => m.id !== id))
   }, [])
+
+  const handleCreateGroup = useCallback(async ({ name, moduleCode = '', members = [] }) => {
+    const created = await createGroup({ name, moduleCode, members })
+    setGroups((prev) => {
+      if (prev.some((g) => g.id === created.id)) {
+        return prev.map((g) => (g.id === created.id ? { ...g, ...created } : g))
+      }
+      return [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
+    })
+    return created
+  }, [])
+
+  const handleUpdateGroup = useCallback(async (id, { name, moduleCode, members }) => {
+    const updated = await updateGroup(id, { name, moduleCode, members })
+    const { assignmentsUpdated = 0, ...record } = updated
+    setGroups((prev) =>
+      [...prev.map((g) => (g.id === id ? { ...g, ...record } : g))].sort((a, b) =>
+        a.name.localeCompare(b.name)
+      )
+    )
+    if (assignmentsUpdated > 0) {
+      await loadAssignments()
+    }
+    return updated
+  }, [loadAssignments])
 
   useEffect(() => {
     if (!user) return
@@ -322,6 +362,9 @@ export default function DashboardPage() {
           subcontractorPaidAt,
           assignmentStatus,
           notes,
+          isGroupAssignment,
+          groupId,
+          groupMembers,
         } = record
         saved = await updateAssignment({
           id,
@@ -340,6 +383,9 @@ export default function DashboardPage() {
           subcontractorPaidAt,
           assignmentStatus,
           notes,
+          isGroupAssignment,
+          groupId,
+          groupMembers,
         })
       } else {
         saved = await createAssignment(record)
@@ -809,6 +855,9 @@ export default function DashboardPage() {
           onCreateClient={handleCreateClient}
           modules={modules}
           onCreateModule={handleCreateModule}
+          groups={groups}
+          onCreateGroup={handleCreateGroup}
+          onUpdateGroup={handleUpdateGroup}
           subcontractors={subcontractors}
           onCreateSubcontractor={handleCreateSubcontractor}
           selfName={selfName}

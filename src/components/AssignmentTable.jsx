@@ -346,10 +346,22 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
         </td>
 
         <td className="px-4 py-3 min-w-[150px]">
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{a.clientName || '—'}</p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{a.clientName || '—'}</p>
+            {a.isGroupAssignment && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-[var(--color-signal)]/12 text-[var(--color-signal)] border border-[var(--color-signal)]/25">
+                {a.groupId ? a.groupId : 'Group'}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-zinc-900 dark:text-zinc-100 dark:text-zinc-300 font-mono font-medium">{a.moduleCode || '—'}</p>
           {a.assignmentNumber?.trim() && (
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{a.assignmentNumber}</p>
+          )}
+          {a.isGroupAssignment && Array.isArray(a.groupMembers) && a.groupMembers.length > 0 && (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate" title={a.groupMembers.join(', ')}>
+              Members: {a.groupMembers.join(', ')}
+            </p>
           )}
           {isSelfAssigned ? (
             <p className="text-xs text-teal-500/80 dark:text-zinc-300/70 mt-0.5 font-medium">Self / ME</p>

@@ -3,6 +3,7 @@ import { withAuth } from './_lib/authMiddleware.js'
 import {
   getClientsCollection,
   getModulesCollection,
+  getGroupsCollection,
   getAssignmentsCollection,
 } from './_lib/mongodb.js'
 
@@ -19,7 +20,23 @@ function escapeRegex(value) {
 function resolveType(req) {
   const raw = (req.query?.type || req.body?.type || 'client').toString().toLowerCase()
   if (raw === 'module' || raw === 'modules' || raw === 'modulecode') return 'module'
+  if (raw === 'group' || raw === 'groups') return 'group'
   return 'client'
+}
+
+function normalizeMembers(value) {
+  if (!Array.isArray(value)) return []
+  const seen = new Set()
+  const out = []
+  for (const raw of value) {
+    const name = String(raw || '').trim()
+    if (!name) continue
+    const key = name.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(name)
+  }
+  return out.slice(0, 40)
 }
 
 function typeConfig(type) {
@@ -32,6 +49,17 @@ function typeConfig(type) {
       notFound: 'Module code not found',
       idRequired: 'Module code ID is required',
       nameRequired: 'Module code is required',
+    }
+  }
+  if (type === 'group') {
+    return {
+      type: 'group',
+      label: 'Group ID',
+      getCollection: getGroupsCollection,
+      assignmentField: 'groupId',
+      notFound: 'Group not found',
+      idRequired: 'Group ID record is required',
+      nameRequired: 'Group ID is required',
     }
   }
   return {
@@ -53,10 +81,9 @@ function validateName(name, nameRequired) {
 }
 
 /**
- * Shared address book for clients + module codes (one Hobby serverless fn):
- *   ?type=client (default) | ?type=module
- *   GET / POST / PUT / DELETE
- * Rename syncs matching assignment.clientName or assignment.moduleCode.
+ * Shared address book (one Hobby serverless fn):
+ *   ?type=client (default) | ?type=module | ?type=group
+ *   Groups also store moduleCode + members[] (client names under the group).
  */
 async function handler(req, res) {
   const cfg = typeConfig(resolveType(req))
@@ -67,7 +94,19 @@ async function handler(req, res) {
       .find({ userId: req.user.uid })
       .sort({ name: 1 })
       .toArray()
-    return res.status(200).json(list.map(sanitize))
+    return res.status(200).json(
+      list.map((doc) => {
+        const clean = sanitize(doc)
+        if (cfg.type === 'group') {
+          return {
+            ...clean,
+            moduleCode: clean.moduleCode || '',
+            members: Array.isArray(clean.members) ? clean.members : [],
+          }
+        }
+        return clean
+      })
+    )
   }
 
   if (req.method === 'POST') {
@@ -79,7 +118,15 @@ async function handler(req, res) {
       name: { $regex: `^${escapeRegex(name)}$`, $options: 'i' },
     })
     if (existing) {
-      return res.status(200).json(sanitize(existing))
+      const clean = sanitize(existing)
+      if (cfg.type === 'group') {
+        return res.status(200).json({
+          ...clean,
+          moduleCode: clean.moduleCode || '',
+          members: Array.isArray(clean.members) ? clean.members : [],
+        })
+      }
+      return res.status(200).json(clean)
     }
 
     const now = new Date().toISOString()
@@ -89,6 +136,10 @@ async function handler(req, res) {
       name,
       createdAt: now,
       updatedAt: now,
+    }
+    if (cfg.type === 'group') {
+      record.moduleCode = String(req.body?.moduleCode || '').trim()
+      record.members = normalizeMembers(req.body?.members)
     }
     await collection.insertOne(record)
     return res.status(201).json(sanitize(record))
@@ -125,9 +176,19 @@ async function handler(req, res) {
     }
 
     const now = new Date().toISOString()
+    const $set = { name, updatedAt: now }
+    if (cfg.type === 'group') {
+      if (req.body?.moduleCode !== undefined) {
+        $set.moduleCode = String(req.body.moduleCode || '').trim()
+      }
+      if (req.body?.members !== undefined) {
+        $set.members = normalizeMembers(req.body.members)
+      }
+    }
+
     const result = await collection.findOneAndUpdate(
       { id, userId: req.user.uid },
-      { $set: { name, updatedAt: now } },
+      { $set },
       { returnDocument: 'after' }
     )
 
@@ -152,8 +213,15 @@ async function handler(req, res) {
       assignmentsUpdated = updateResult.modifiedCount || 0
     }
 
+    const clean = sanitize(result)
     return res.status(200).json({
-      ...sanitize(result),
+      ...(cfg.type === 'group'
+        ? {
+            ...clean,
+            moduleCode: clean.moduleCode || '',
+            members: Array.isArray(clean.members) ? clean.members : [],
+          }
+        : clean),
       assignmentsUpdated,
     })
   }

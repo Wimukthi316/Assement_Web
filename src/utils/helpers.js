@@ -565,3 +565,96 @@ export function getModuleClusters(assignments, { scope = 'current' } = {}) {
       return a.moduleCode.localeCompare(b.moduleCode, undefined, { sensitivity: 'base' })
     })
 }
+
+/**
+ * Cluster assignments by client → modules (inverse of module clusters).
+ * Group members on a group assignment also count toward that client's modules.
+ */
+export function getClientClusters(assignments, { scope = 'current' } = {}) {
+  let pool = Array.isArray(assignments) ? assignments : []
+  if (scope === 'current') {
+    pool = pool.filter((a) => !isArchivedAssignment(a))
+  } else if (scope === 'history') {
+    pool = pool.filter((a) => isArchivedAssignment(a))
+  }
+
+  const clientMap = new Map()
+
+  function touchClient(rawName) {
+    const clientName = (rawName || '').trim() || '—'
+    const key = clientName.toLowerCase()
+    if (!clientMap.has(key)) {
+      clientMap.set(key, {
+        clientName,
+        assignmentCount: 0,
+        modules: new Map(),
+        assignments: [],
+      })
+    }
+    return clientMap.get(key)
+  }
+
+  function linkModule(client, a) {
+    const code = (a.moduleCode || '').trim()
+    if (!code) return
+    const modKey = code.toLowerCase()
+    if (!client.modules.has(modKey)) {
+      client.modules.set(modKey, {
+        moduleCode: code,
+        assignmentCount: 0,
+        assignments: [],
+        groupIds: new Set(),
+      })
+    }
+    const mod = client.modules.get(modKey)
+    mod.assignmentCount += 1
+    mod.assignments.push(a)
+    if (a.groupId) mod.groupIds.add(String(a.groupId).trim())
+  }
+
+  for (const a of pool) {
+    const names = new Set()
+    const primary = (a.clientName || '').trim()
+    if (primary) names.add(primary)
+    if (a.isGroupAssignment && Array.isArray(a.groupMembers)) {
+      for (const m of a.groupMembers) {
+        const n = String(m || '').trim()
+        if (n) names.add(n)
+      }
+    }
+    if (names.size === 0) names.add('—')
+
+    for (const name of names) {
+      const client = touchClient(name)
+      // Count the assignment once per client link
+      client.assignmentCount += 1
+      client.assignments.push(a)
+      linkModule(client, a)
+    }
+  }
+
+  return [...clientMap.values()]
+    .map((c) => ({
+      clientName: c.clientName,
+      assignmentCount: c.assignmentCount,
+      moduleCount: c.modules.size,
+      modules: [...c.modules.values()]
+        .map((m) => ({
+          moduleCode: m.moduleCode,
+          assignmentCount: m.assignmentCount,
+          assignments: m.assignments,
+          groupIds: [...m.groupIds].filter(Boolean).sort((a, b) =>
+            a.localeCompare(b, undefined, { sensitivity: 'base' })
+          ),
+        }))
+        .sort((a, b) => {
+          if (b.assignmentCount !== a.assignmentCount) return b.assignmentCount - a.assignmentCount
+          return a.moduleCode.localeCompare(b.moduleCode, undefined, { sensitivity: 'base' })
+        }),
+      assignments: c.assignments,
+    }))
+    .sort((a, b) => {
+      if (b.assignmentCount !== a.assignmentCount) return b.assignmentCount - a.assignmentCount
+      return a.clientName.localeCompare(b.clientName, undefined, { sensitivity: 'base' })
+    })
+}

@@ -19,8 +19,26 @@ export const ALLOWED_UPDATE_FIELDS = new Set([
   'subcontractorPaidAt',
   'assignmentStatus',
   'notes',
+  'isGroupAssignment',
+  'groupId',
+  'groupMembers',
   'updatedAt',
 ])
+
+function normalizeGroupMembers(value) {
+  if (!Array.isArray(value)) return []
+  const seen = new Set()
+  const out = []
+  for (const raw of value) {
+    const name = String(raw || '').trim()
+    if (!name) continue
+    const key = name.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(name)
+  }
+  return out.slice(0, 40)
+}
 
 export function clampMoney(value) {
   const n = parseFloat(value)
@@ -69,6 +87,12 @@ export function buildAssignmentRecord(body, { userId, now = new Date().toISOStri
     subcontractorPaidAt = normalizePaidAt(body.subcontractorPaidAt, { required: true, now })
   }
 
+  const isGroupAssignment = Boolean(body.isGroupAssignment)
+  const groupMembers = isGroupAssignment ? normalizeGroupMembers(body.groupMembers) : []
+  const groupId = isGroupAssignment
+    ? (body.groupId || '').toString().trim()
+    : ''
+
   const record = {
     id: keepId && body.id ? String(body.id) : randomUUID(),
     userId,
@@ -87,6 +111,9 @@ export function buildAssignmentRecord(body, { userId, now = new Date().toISOStri
     subcontractorPaidAt,
     assignmentStatus: normalizeStatus(body.assignmentStatus),
     notes: (body.notes || '').toString().slice(0, 5000),
+    isGroupAssignment,
+    groupId,
+    groupMembers,
     createdAt: body.createdAt || now,
     updatedAt: now,
   }
@@ -147,6 +174,13 @@ export function sanitizeUpdates(updates, { now = new Date().toISOString() } = {}
   if (out.assignmentNumber !== undefined) out.assignmentNumber = String(out.assignmentNumber).trim()
   if (out.subcontractorName !== undefined) out.subcontractorName = String(out.subcontractorName)
   if (out.notes !== undefined) out.notes = String(out.notes).slice(0, 5000)
+  if (out.isGroupAssignment !== undefined) out.isGroupAssignment = Boolean(out.isGroupAssignment)
+  if (out.groupId !== undefined) out.groupId = String(out.groupId || '').trim()
+  if (out.groupMembers !== undefined) out.groupMembers = normalizeGroupMembers(out.groupMembers)
+  if (out.isGroupAssignment === false) {
+    out.groupId = ''
+    out.groupMembers = []
+  }
   if (out.dateReceived !== undefined) out.dateReceived = out.dateReceived || ''
   if (out.dueDate !== undefined) out.dueDate = out.dueDate || ''
 

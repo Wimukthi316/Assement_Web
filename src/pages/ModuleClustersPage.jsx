@@ -7,12 +7,11 @@ import {
   Users,
   FileText,
   ChevronDown,
-  ChevronRight,
   CheckCircle,
   Clock,
   Loader,
   Trash2,
-  Loader2,
+  Bookmark,
 } from 'lucide-react'
 import { fetchAssignments, fetchModules, deleteModule } from '../services/api.js'
 import {
@@ -33,17 +32,24 @@ const SCOPES = [
   { id: 'all', label: 'All' },
 ]
 
-function StatusDot({ status }) {
-  const map = {
-    Pending: 'text-amber-600 dark:text-amber-400',
-    'In Progress': 'text-blue-600 dark:text-blue-400',
-    Completed: 'text-emerald-600 dark:text-emerald-400',
+function StatusPill({ status }) {
+  const styles = {
+    Pending:
+      'bg-amber-500/12 text-amber-800 dark:text-amber-300 border-amber-500/25',
+    'In Progress':
+      'bg-[var(--color-info)]/12 text-blue-800 dark:text-blue-300 border-[var(--color-info)]/25',
+    Completed:
+      'bg-[var(--color-signal)]/12 text-teal-800 dark:text-emerald-300 border-[var(--color-signal)]/25',
   }
   const Icon =
     status === 'Completed' ? CheckCircle : status === 'In Progress' ? Loader : Clock
   return (
-    <span className={`inline-flex items-center gap-1 text-xs font-medium ${map[status] || 'text-slate-500'}`}>
-      <Icon size={12} />
+    <span
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+        styles[status] || 'bg-[var(--color-bg)] text-[var(--color-mute)] border-[var(--color-line)]'
+      }`}
+    >
+      <Icon size={11} className={status === 'In Progress' ? 'animate-spin' : ''} />
       {status || '—'}
     </span>
   )
@@ -53,71 +59,98 @@ function ClientBlock({ client }) {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="border-b border-slate-100 dark:border-slate-700/80 last:border-0">
+    <div className="border-b border-[var(--color-line)] last:border-0">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)] dark:hover:bg-slate-700/40 transition-colors"
+        aria-expanded={open}
+        className="group w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 text-left hover:bg-[color-mix(in_oklab,var(--color-ink)_3.5%,transparent)] transition-colors"
       >
-        <span className="text-slate-400 shrink-0">
-          {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        <span
+          className={`flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-line)] bg-[var(--color-bg)] text-[var(--color-mute)] transition-transform ${
+            open ? 'rotate-0' : ''
+          }`}
+        >
+          <ChevronDown
+            size={15}
+            className={`transition-transform duration-200 ${open ? 'rotate-0' : '-rotate-90'}`}
+          />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">
+          <p className="text-sm font-semibold text-[var(--color-ink)] truncate">
             {client.clientName}
           </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--color-mute)] mt-0.5">
             {client.assignmentCount} assignment{client.assignmentCount !== 1 ? 's' : ''}
           </p>
         </div>
-        <Users size={14} className="text-slate-300 dark:text-slate-600 shrink-0" />
+        <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-mute)]">
+          <Users size={13} />
+          Open
+        </span>
       </button>
 
       {open && (
-        <div className="px-4 pb-3 pl-11 space-y-2">
-          {client.assignments.map((a) => (
-            <div
-              key={a.id}
-              className="rounded-xl bg-[var(--color-bg)] dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/60 px-3 py-2.5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
-                    {a.assignmentNumber || 'No assignment #'}
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Due {formatDate(a.dueDate)}
-                    {a.subcontractorIsSelf
-                      ? ' · ME'
-                      : a.subcontractorName
-                        ? ` · ${a.subcontractorName}`
-                        : ''}
-                  </p>
+        <div className="px-4 sm:px-5 pb-4 pl-[3.25rem] sm:pl-[3.75rem] space-y-2 anim-fade">
+          {client.assignments.map((a) => {
+            const profit = calcProfit(a.clientPrice, a.subcontractorPrice)
+            return (
+              <div
+                key={a.id}
+                className="rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] px-3.5 py-3"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--color-ink)]">
+                      {a.assignmentNumber || 'No assignment #'}
+                    </p>
+                    <p className="text-[11px] text-[var(--color-mute)] mt-1">
+                      Due {formatDate(a.dueDate)}
+                      {a.subcontractorIsSelf
+                        ? ' · ME'
+                        : a.subcontractorName
+                          ? ` · ${a.subcontractorName}`
+                          : ''}
+                    </p>
+                  </div>
+                  <StatusPill status={a.assignmentStatus} />
                 </div>
-                <StatusDot status={a.assignmentStatus} />
+                <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--color-mute)]">
+                  <span>Client {formatCurrency(a.clientPrice)}</span>
+                  <span>
+                    Due left{' '}
+                    {formatCurrency(
+                      calcClientOwes(a.clientPrice, a.clientAdvance, a.clientPaidStatus)
+                    )}
+                  </span>
+                  <span
+                    className={
+                      profit >= 0
+                        ? 'text-[var(--color-signal)] font-semibold'
+                        : 'text-[var(--color-danger)] font-semibold'
+                    }
+                  >
+                    Profit {formatCurrency(profit)}
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                <span>Client {formatCurrency(a.clientPrice)}</span>
-                <span>
-                  Due left{' '}
-                  {formatCurrency(
-                    calcClientOwes(a.clientPrice, a.clientAdvance, a.clientPaidStatus)
-                  )}
-                </span>
-                <span
-                  className={
-                    calcProfit(a.clientPrice, a.subcontractorPrice) >= 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-rose-600 dark:text-rose-400'
-                  }
-                >
-                  Profit {formatCurrency(calcProfit(a.clientPrice, a.subcontractorPrice))}
-                </span>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
+    </div>
+  )
+}
+
+function StatChip({ label, value }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--color-mute)]">
+        {label}
+      </p>
+      <p className="mt-1 text-lg font-bold tabular-nums text-[var(--color-ink)] leading-none">
+        {value}
+      </p>
     </div>
   )
 }
@@ -171,6 +204,20 @@ export default function ModuleClustersPage() {
     if (!q) return clusters
     return clusters.filter((m) => m.moduleCode.toLowerCase().includes(q))
   }, [clusters, query])
+
+  const overview = useMemo(() => {
+    const clients = new Set()
+    let assignmentCount = 0
+    for (const m of clusters) {
+      assignmentCount += m.assignmentCount
+      for (const c of m.clients) clients.add(c.clientName.toLowerCase())
+    }
+    return {
+      modules: clusters.length,
+      clients: clients.size,
+      assignments: assignmentCount,
+    }
+  }, [clusters])
 
   useEffect(() => {
     if (!selectedCode) return
@@ -286,118 +333,163 @@ export default function ModuleClustersPage() {
     <div className="app-shell">
       <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-bg)_86%,transparent)] backdrop-blur-md">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-4 min-w-0">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <Link to="/" className="btn-ghost">
               <ArrowLeft size={15} />
               <span className="hidden sm:inline">Board</span>
             </Link>
-            <div className="min-w-0 border-l border-[var(--color-line)] pl-4">
-              <h1 className="font-display text-2xl text-[var(--color-ink)] leading-none truncate">
-                Module Clusters
-              </h1>
-              <p className="text-xs text-[var(--color-mute)] mt-1 truncate">
-                Which clients share a module
-              </p>
+            <div className="flex items-center gap-3 min-w-0 border-l border-[var(--color-line)] pl-3 sm:pl-4">
+              <div className="hidden sm:flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-ink)] text-[var(--color-accent-fg)] shrink-0">
+                <Layers size={18} />
+              </div>
+              <div className="min-w-0">
+                <h1 className="font-display text-xl sm:text-2xl text-[var(--color-ink)] leading-none truncate">
+                  Module Clusters
+                </h1>
+                <p className="text-xs text-[var(--color-mute)] mt-1 truncate">
+                  Which clients share a module
+                </p>
+              </div>
             </div>
           </div>
           <ThemeToggle />
         </div>
       </header>
 
-      <main className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      <main className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5 anim-fade">
         {error && <ErrorBanner message={error} onRetry={load} onDismiss={() => setError(null)} />}
 
         {loading ? (
           <LoadingState message="Loading module clusters..." />
         ) : (
           <>
-            <div className="panel rounded-2xl p-4 space-y-3">
+            <section className="panel rounded-2xl overflow-hidden anim-rise">
+              <div className="grid grid-cols-3 divide-x divide-[var(--color-line)]">
+                <div className="px-4 sm:px-5 py-4">
+                  <StatChip label="Modules" value={overview.modules} />
+                </div>
+                <div className="px-4 sm:px-5 py-4">
+                  <StatChip label="Clients" value={overview.clients} />
+                </div>
+                <div className="px-4 sm:px-5 py-4">
+                  <StatChip label="Jobs" value={overview.assignments} />
+                </div>
+              </div>
+            </section>
+
+            <section className="panel rounded-2xl p-4 sm:p-5 space-y-4 anim-rise anim-rise-1">
               <div className="flex flex-wrap items-center gap-2">
-                {SCOPES.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => {
-                      setScope(s.id)
-                      setSelectedCode(null)
-                      setCheckedCodes(new Set())
-                    }}
-                    className={`px-3 py-1.5 text-sm font-semibold rounded-lg border transition-colors ${
-                      scope === s.id ? 'chip-active' : 'chip-idle'
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-                <span className="text-xs text-slate-400 ml-auto">
-                  {clusters.length} module{clusters.length !== 1 ? 's' : ''}
-                </span>
+                <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
+                  {SCOPES.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        setScope(s.id)
+                        setSelectedCode(null)
+                        setCheckedCodes(new Set())
+                      }}
+                      className={`px-3.5 py-1.5 text-sm font-semibold rounded-lg border transition-colors ${
+                        scope === s.id ? 'chip-active' : 'border-transparent text-[var(--color-mute)] hover:text-[var(--color-ink)]'
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-[var(--color-mute)] ml-auto tabular-nums">
+                  {`Showing ${filtered.length}${query.trim() ? ` of ${clusters.length}` : ''} module${filtered.length !== 1 ? 's' : ''}`}
+                </p>
               </div>
 
               <div className="relative">
                 <Search
                   size={15}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-mute)] pointer-events-none"
                 />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Filter modules… e.g. research001"
-                  className="w-full h-10 pl-9 pr-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100"
+                  className="field !pl-10"
                 />
               </div>
 
               {checkedCount > 0 && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] px-3 py-2.5">
+                  <span className="text-xs text-[var(--color-mute)] tabular-nums">
                     {checkedCount} selected
                     {deletableSaved.length > 0
                       ? ` · ${deletableSaved.length} in saved list`
                       : ' · none in saved list'}
                   </span>
-                  <button
-                    type="button"
-                    disabled={deleting || deletableSaved.length === 0}
-                    onClick={() => setPendingDelete(true)}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
-                  >
-                    <Trash2 size={13} />
-                    Delete from saved modules
-                  </button>
-                  <button
-                    type="button"
-                    disabled={deleting}
-                    onClick={() => setCheckedCodes(new Set())}
-                    className="h-8 px-3 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)] dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
-                  >
-                    Clear
-                  </button>
+                  <div className="flex flex-wrap gap-2 ml-auto">
+                    <button
+                      type="button"
+                      disabled={deleting || deletableSaved.length === 0}
+                      onClick={() => setPendingDelete(true)}
+                      className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-[var(--color-danger)] hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-[filter]"
+                    >
+                      <Trash2 size={13} />
+                      Delete saved
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deleting}
+                      onClick={() => setCheckedCodes(new Set())}
+                      className="btn-ghost !h-8 !text-xs"
+                    >
+                      Clear
+                    </button>
+                  </div>
                 </div>
               )}
-            </div>
+            </section>
 
             {filtered.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-[color-mix(in_oklab,var(--color-bg-elevated)_70%,transparent)] px-6 py-16 text-center">
-                <FileText size={28} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
-                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              <div className="rounded-2xl border border-dashed border-[var(--color-line-strong)] bg-[color-mix(in_oklab,var(--color-bg-elevated)_75%,transparent)] px-6 py-16 text-center anim-rise anim-rise-2">
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-mute)]">
+                  <FileText size={22} />
+                </div>
+                <p className="text-sm font-semibold text-[var(--color-ink)]">
                   {query.trim()
                     ? `No modules match “${query.trim()}”`
                     : 'No modules found in this scope'}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  Assignments with a module code will show up here.
+                <p className="text-xs text-[var(--color-mute)] mt-1.5 max-w-sm mx-auto">
+                  Assignments with a module code will show up here as shared client clusters.
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <aside className="lg:col-span-4 xl:col-span-3">
-                  <div className="panel rounded-2xl overflow-hidden">
-                    <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Modules
-                      </p>
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer select-none">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 anim-rise anim-rise-2">
+                <aside className="lg:col-span-4 xl:col-span-3 space-y-3">
+                  {/* Mobile module scroller */}
+                  <div className="lg:hidden scroll-x flex gap-2 pb-1">
+                    {filtered.map((m) => {
+                      const key = m.moduleCode.toLowerCase()
+                      const active =
+                        selectedCode &&
+                        m.moduleCode.toLowerCase() === selectedCode.toLowerCase()
+                      return (
+                        <button
+                          key={`chip-${key}`}
+                          type="button"
+                          onClick={() => setSelectedCode(m.moduleCode)}
+                          className={`shrink-0 px-3.5 py-2 rounded-xl text-sm font-mono font-semibold border transition-colors ${
+                            active ? 'chip-active' : 'chip-idle bg-[var(--color-bg-elevated)]'
+                          }`}
+                        >
+                          {m.moduleCode}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <div className="panel rounded-2xl overflow-hidden hidden lg:block">
+                    <div className="px-4 py-3 border-b border-[var(--color-line)] flex items-center justify-between gap-2">
+                      <p className="label-caps !mb-0">Modules</p>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-mute)] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={allFilteredChecked}
@@ -406,13 +498,13 @@ export default function ModuleClustersPage() {
                           }}
                           onChange={toggleAllFiltered}
                           disabled={deleting}
-                          className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-zinc-900 dark:text-zinc-100 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                          className="w-3.5 h-3.5 rounded border-[var(--color-line-strong)] text-[var(--color-ink)] focus:ring-[var(--color-ink)]/20"
                         />
                         Select
                       </label>
                     </div>
-                    <ul className="max-h-[min(70vh,560px)] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/80">
-                      {filtered.map((m) => {
+                    <ul className="max-h-[min(70vh,600px)] overflow-y-auto">
+                      {filtered.map((m, index) => {
                         const key = m.moduleCode.toLowerCase()
                         const active =
                           selectedCode &&
@@ -422,39 +514,54 @@ export default function ModuleClustersPage() {
                         return (
                           <li key={key}>
                             <div
-                              className={`flex items-start gap-2 px-3 py-2.5 transition-colors ${
+                              className={`relative flex items-start gap-2.5 px-3 py-3 transition-colors border-b border-[var(--color-line)] last:border-0 ${
                                 active
-                                  ? 'bg-zinc-100 dark:bg-zinc-800 dark:bg-zinc-800'
-                                  : 'hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)] dark:hover:bg-slate-700/40'
+                                  ? 'bg-[color-mix(in_oklab,var(--color-ink)_6%,transparent)]'
+                                  : 'hover:bg-[color-mix(in_oklab,var(--color-ink)_3.5%,transparent)]'
                               }`}
                             >
+                              {active && (
+                                <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-[var(--color-signal)]" />
+                              )}
                               <input
                                 type="checkbox"
                                 checked={checked}
                                 onChange={(e) => toggleChecked(m.moduleCode, e)}
                                 disabled={deleting}
                                 aria-label={`Select ${m.moduleCode}`}
-                                className="mt-1 w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-zinc-900 dark:text-zinc-100 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 shrink-0"
+                                className="mt-1 w-3.5 h-3.5 rounded border-[var(--color-line-strong)] text-[var(--color-ink)] focus:ring-[var(--color-ink)]/20 shrink-0"
                               />
                               <button
                                 type="button"
                                 onClick={() => setSelectedCode(m.moduleCode)}
                                 className="min-w-0 flex-1 text-left"
                               >
-                                <p
-                                  className={`text-sm font-mono font-semibold truncate ${
-                                    active
-                                      ? 'text-zinc-900 dark:text-zinc-100 dark:text-zinc-200'
-                                      : 'text-slate-800 dark:text-slate-100'
-                                  }`}
-                                >
-                                  {m.moduleCode}
-                                </p>
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="text-[10px] font-bold tabular-nums text-[var(--color-mute)] w-4 shrink-0">
+                                    {String(index + 1).padStart(2, '0')}
+                                  </span>
+                                  <p
+                                    className={`text-sm font-mono font-semibold truncate ${
+                                      active
+                                        ? 'text-[var(--color-ink)]'
+                                        : 'text-[var(--color-ink-soft)]'
+                                    }`}
+                                  >
+                                    {m.moduleCode}
+                                  </p>
+                                  {inSaved && (
+                                    <span
+                                      title="In saved modules list"
+                                      className="inline-flex items-center justify-center h-5 w-5 rounded-md bg-[var(--color-signal)]/12 text-[var(--color-signal)] shrink-0"
+                                    >
+                                      <Bookmark size={11} />
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11px] text-[var(--color-mute)] mt-1 pl-6">
                                   {m.clientCount} client{m.clientCount !== 1 ? 's' : ''} ·{' '}
-                                  {m.assignmentCount} assignment
+                                  {m.assignmentCount} job
                                   {m.assignmentCount !== 1 ? 's' : ''}
-                                  {inSaved ? ' · saved' : ''}
                                 </p>
                               </button>
                             </div>
@@ -468,22 +575,60 @@ export default function ModuleClustersPage() {
                 <section className="lg:col-span-8 xl:col-span-9">
                   {selected ? (
                     <div className="panel rounded-2xl overflow-hidden">
-                      <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700">
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                          Clients on this module
-                        </p>
-                        <h2 className="text-xl font-bold font-mono text-zinc-900 dark:text-zinc-100 dark:text-zinc-200">
-                          {selected.moduleCode}
-                        </h2>
-                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                          {selected.clientCount} client
-                          {selected.clientCount !== 1 ? 's' : ''} · {selected.assignmentCount}{' '}
-                          assignment{selected.assignmentCount !== 1 ? 's' : ''}
-                        </p>
+                      <div className="relative px-5 sm:px-6 py-5 border-b border-[var(--color-line)] overflow-hidden">
+                        <div
+                          className="pointer-events-none absolute inset-0 opacity-70"
+                          style={{
+                            backgroundImage:
+                              'radial-gradient(600px 180px at 0% 0%, color-mix(in oklab, var(--color-signal) 10%, transparent), transparent 60%)',
+                          }}
+                        />
+                        <div className="relative flex flex-wrap items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <p className="label-caps">Clients on this module</p>
+                            <h2 className="font-display text-2xl sm:text-3xl font-mono text-[var(--color-ink)] tracking-tight break-all">
+                              {selected.moduleCode}
+                            </h2>
+                            {savedByName.has(selected.moduleCode.toLowerCase()) && (
+                              <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--color-signal)]">
+                                <Bookmark size={12} />
+                                Saved in your modules list
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] px-3.5 py-2.5 min-w-[5.5rem]">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-mute)]">
+                                Clients
+                              </p>
+                              <p className="text-lg font-bold tabular-nums text-[var(--color-ink)] leading-none mt-1">
+                                {selected.clientCount}
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] px-3.5 py-2.5 min-w-[5.5rem]">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-mute)]">
+                                Jobs
+                              </p>
+                              <p className="text-lg font-bold tabular-nums text-[var(--color-ink)] leading-none mt-1">
+                                {selected.assignmentCount}
+                              </p>
+                            </div>
+                            <label className="lg:hidden inline-flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-mute)]">
+                              <input
+                                type="checkbox"
+                                checked={checkedCodes.has(selected.moduleCode.toLowerCase())}
+                                onChange={(e) => toggleChecked(selected.moduleCode, e)}
+                                disabled={deleting}
+                                className="w-3.5 h-3.5 rounded border-[var(--color-line-strong)]"
+                              />
+                              Select
+                            </label>
+                          </div>
+                        </div>
                       </div>
 
                       {selected.clients.length === 0 ? (
-                        <p className="px-5 py-10 text-sm text-center text-slate-400">
+                        <p className="px-5 py-12 text-sm text-center text-[var(--color-mute)]">
                           No clients for this module.
                         </p>
                       ) : (
@@ -498,8 +643,10 @@ export default function ModuleClustersPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 px-6 py-16 text-center">
-                      <p className="text-sm text-slate-500">Select a module to see its clients.</p>
+                    <div className="rounded-2xl border border-dashed border-[var(--color-line-strong)] px-6 py-16 text-center">
+                      <p className="text-sm text-[var(--color-mute)]">
+                        Select a module to see its clients.
+                      </p>
                     </div>
                   )}
                 </section>
