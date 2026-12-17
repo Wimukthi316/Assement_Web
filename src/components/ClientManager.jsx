@@ -21,6 +21,8 @@ export default function ClientManager({
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+  const [selectedIds, setSelectedIds] = useState(() => new Set())
   const [editingId, setEditingId] = useState(null)
   const [editName, setEditName] = useState('')
   const [savingId, setSavingId] = useState(null)
@@ -33,6 +35,8 @@ export default function ClientManager({
   const onCreate = isModules ? onCreateModule : onCreateClient
   const onUpdate = isModules ? onUpdateModule : onUpdateClient
   const onDelete = isModules ? onDeleteModule : onDeleteClient
+  const itemLabel = isModules ? 'module' : 'client'
+  const itemLabelPlural = isModules ? 'modules' : 'clients'
 
   useEffect(() => {
     function onKey(e) {
@@ -40,6 +44,10 @@ export default function ClientManager({
         if (editingId) {
           setEditingId(null)
           setEditName('')
+          return
+        }
+        if (selectedIds.size > 0) {
+          setSelectedIds(new Set())
           return
         }
         onClose()
@@ -54,7 +62,7 @@ export default function ClientManager({
       document.body.style.overflow = prev
       clearTimeout(t)
     }
-  }, [onClose, editingId])
+  }, [onClose, editingId, selectedIds.size])
 
   useEffect(() => {
     if (editingId) {
@@ -72,10 +80,31 @@ export default function ClientManager({
     setError(null)
     setEditingId(null)
     setEditName('')
+    setSelectedIds(new Set())
   }, [tab])
+
+  // Drop selections that no longer exist in the list
+  useEffect(() => {
+    const alive = new Set(list.map((c) => c.id))
+    setSelectedIds((prev) => {
+      let changed = false
+      const next = new Set()
+      for (const id of prev) {
+        if (alive.has(id)) next.add(id)
+        else changed = true
+      }
+      return changed ? next : prev
+    })
+  }, [list])
 
   const q = query.trim().toLowerCase()
   const filtered = q ? list.filter((c) => c.name.toLowerCase().includes(q)) : list
+  const filteredIds = filtered.map((c) => c.id)
+  const selectedCount = selectedIds.size
+  const allFilteredSelected =
+    filteredIds.length > 0 && filteredIds.every((id) => selectedIds.has(id))
+  const someFilteredSelected = filteredIds.some((id) => selectedIds.has(id))
+  const busy = Boolean(savingId) || Boolean(deletingId) || bulkDeleting
 
   async function handleAdd(e) {
     e?.preventDefault()
@@ -88,7 +117,7 @@ export default function ClientManager({
       setName('')
       inputRef.current?.focus()
     } catch (err) {
-      setError(err?.message || `Could not add ${isModules ? 'module' : 'client'}`)
+      setError(err?.message || `Could not add ${itemLabel}`)
     } finally {
       setAdding(false)
     }
@@ -126,10 +155,31 @@ export default function ClientManager({
       await onUpdate?.(editingId, trimmed)
       cancelEdit()
     } catch (err) {
-      setError(err?.message || `Could not rename ${isModules ? 'module' : 'client'}`)
+      setError(err?.message || `Could not rename ${itemLabel}`)
     } finally {
       setSavingId(null)
     }
+  }
+
+  function toggleSelect(id) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function toggleSelectAllFiltered() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (allFilteredSelected) {
+        for (const id of filteredIds) next.delete(id)
+      } else {
+        for (const id of filteredIds) next.add(id)
+      }
+      return next
+    })
   }
 
   async function handleDelete(id) {
@@ -138,10 +188,45 @@ export default function ClientManager({
     setError(null)
     try {
       await onDelete?.(id)
+      setSelectedIds((prev) => {
+        if (!prev.has(id)) return prev
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
     } catch (err) {
-      setError(err?.message || `Could not remove ${isModules ? 'module' : 'client'}`)
+      setError(err?.message || `Could not remove ${itemLabel}`)
     } finally {
       setDeletingId(null)
+    }
+  }
+
+  async function handleBulkDelete() {
+    const ids = [...selectedIds]
+    if (ids.length === 0 || bulkDeleting) return
+    const noun = ids.length === 1 ? itemLabel : itemLabelPlural
+    const ok = window.confirm(
+      `Remove ${ids.length} selected ${noun} from your saved list?\n\nAssignments that use these names will not be deleted.`
+    )
+    if (!ok) return
+
+    if (editingId && ids.includes(editingId)) cancelEdit()
+    setBulkDeleting(true)
+    setError(null)
+    const failed = []
+    for (const id of ids) {
+      try {
+        await onDelete?.(id)
+      } catch {
+        failed.push(id)
+      }
+    }
+    setSelectedIds(new Set(failed))
+    setBulkDeleting(false)
+    if (failed.length > 0) {
+      setError(
+        `Could not remove ${failed.length} ${failed.length === 1 ? itemLabel : itemLabelPlural}. Try again.`
+      )
     }
   }
 
@@ -245,6 +330,30 @@ export default function ClientManager({
           </div>
         )}
 
+        {filtered.length > 0 && (
+          <div className="px-5 sm:px-6 pb-2 shrink-0 flex items-center justify-between gap-2">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={allFilteredSelected}
+                ref={(el) => {
+                  if (el) el.indeterminate = someFilteredSelected && !allFilteredSelected
+                }}
+                onChange={toggleSelectAllFiltered}
+                disabled={busy}
+                className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-indigo-600 focus:ring-indigo-500/40"
+              />
+              {allFilteredSelected ? 'Deselect all' : 'Select all'}
+              {q ? ' (shown)' : ''}
+            </label>
+            {selectedCount > 0 && (
+              <span className="text-xs text-slate-400 tabular-nums">
+                {selectedCount} selected
+              </span>
+            )}
+          </div>
+        )}
+
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pb-5">
           {filtered.length === 0 ? (
             <div className="py-10 text-center">
@@ -266,9 +375,25 @@ export default function ClientManager({
               {filtered.map((c) => {
                 const isEditing = editingId === c.id
                 const isSaving = savingId === c.id
+                const isSelected = selectedIds.has(c.id)
 
                 return (
-                  <li key={c.id} className="flex items-center gap-2 py-2.5">
+                  <li
+                    key={c.id}
+                    className={`flex items-center gap-2 py-2.5 ${
+                      isSelected ? 'bg-indigo-50/60 dark:bg-indigo-900/15 -mx-2 px-2 rounded-lg' : ''
+                    }`}
+                  >
+                    {!isEditing && (
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelect(c.id)}
+                        disabled={busy}
+                        aria-label={`Select ${c.name}`}
+                        className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-indigo-600 focus:ring-indigo-500/40 shrink-0"
+                      />
+                    )}
                     <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center shrink-0 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase">
                       {(isEditing ? editName : c.name).charAt(0) || '?'}
                     </span>
@@ -303,13 +428,18 @@ export default function ClientManager({
                       </form>
                     ) : (
                       <>
-                        <span className="flex-1 text-sm text-slate-700 dark:text-slate-200 truncate">
+                        <button
+                          type="button"
+                          onClick={() => toggleSelect(c.id)}
+                          disabled={busy}
+                          className="flex-1 text-left text-sm text-slate-700 dark:text-slate-200 truncate disabled:opacity-50"
+                        >
                           {c.name}
-                        </span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => startEdit(c)}
-                          disabled={Boolean(savingId) || Boolean(deletingId)}
+                          disabled={busy}
                           className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-50"
                           title="Rename"
                         >
@@ -318,7 +448,7 @@ export default function ClientManager({
                         <button
                           type="button"
                           onClick={() => handleDelete(c.id)}
-                          disabled={deletingId === c.id || Boolean(savingId)}
+                          disabled={busy}
                           className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 hover:text-rose-600 dark:hover:text-rose-400 transition-colors disabled:opacity-50"
                           title="Remove"
                         >
@@ -337,9 +467,35 @@ export default function ClientManager({
           )}
         </div>
 
-        <div className="shrink-0 px-5 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60">
+        <div className="shrink-0 px-5 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 space-y-2">
+          {selectedCount > 0 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                disabled={busy}
+                className="flex-1 inline-flex items-center justify-center gap-2 h-9 px-3 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
+              >
+                {bulkDeleting ? (
+                  <Loader2 size={15} className="animate-spin" />
+                ) : (
+                  <Trash2 size={15} />
+                )}
+                Delete {selectedCount} selected
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                disabled={busy}
+                className="h-9 px-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+          )}
           <p className="text-[11px] text-slate-400">
-            Renaming updates matching assignments too. Removing a name won’t delete those assignments.
+            Select modules (or clients) to delete in bulk. Renaming updates matching assignments;
+            removing a name won’t delete those assignments.
           </p>
         </div>
       </div>
