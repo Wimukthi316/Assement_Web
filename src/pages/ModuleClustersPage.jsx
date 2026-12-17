@@ -11,8 +11,10 @@ import {
   CheckCircle,
   Clock,
   Loader,
+  Trash2,
+  Loader2,
 } from 'lucide-react'
-import { fetchAssignments } from '../services/api.js'
+import { fetchAssignments, fetchModules, deleteModule } from '../services/api.js'
 import {
   getModuleClusters,
   formatDate,
@@ -22,6 +24,7 @@ import {
 } from '../utils/helpers.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
+import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { LoadingState, ErrorBanner } from '../components/StatusMessages.jsx'
 
 const SCOPES = [
@@ -122,18 +125,23 @@ function ClientBlock({ client }) {
 export default function ModuleClustersPage() {
   const { user } = useAuth()
   const [assignments, setAssignments] = useState([])
+  const [savedModules, setSavedModules] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [scope, setScope] = useState('current')
   const [query, setQuery] = useState('')
   const [selectedCode, setSelectedCode] = useState(null)
+  const [checkedCodes, setCheckedCodes] = useState(() => new Set())
+  const [pendingDelete, setPendingDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const data = await fetchAssignments()
+      const [data, mods] = await Promise.all([fetchAssignments(), fetchModules()])
       setAssignments(Array.isArray(data) ? data : [])
+      setSavedModules(Array.isArray(mods) ? mods : [])
     } catch (err) {
       setError(err.message || 'Failed to load modules')
     } finally {
@@ -144,6 +152,14 @@ export default function ModuleClustersPage() {
   useEffect(() => {
     if (user) load()
   }, [user, load])
+
+  const savedByName = useMemo(() => {
+    const map = new Map()
+    for (const m of savedModules) {
+      map.set((m.name || '').trim().toLowerCase(), m)
+    }
+    return map
+  }, [savedModules])
 
   const clusters = useMemo(
     () => getModuleClusters(assignments, { scope }),
@@ -156,7 +172,6 @@ export default function ModuleClustersPage() {
     return clusters.filter((m) => m.moduleCode.toLowerCase().includes(q))
   }, [clusters, query])
 
-  // Keep selection valid when scope/filter changes
   useEffect(() => {
     if (!selectedCode) return
     const stillThere = filtered.some(
@@ -165,11 +180,23 @@ export default function ModuleClustersPage() {
     if (!stillThere) setSelectedCode(filtered[0]?.moduleCode || null)
   }, [filtered, selectedCode])
 
-  // Auto-select first module when list loads / scope changes and nothing selected
   useEffect(() => {
     if (selectedCode) return
     if (filtered.length > 0) setSelectedCode(filtered[0].moduleCode)
   }, [filtered, selectedCode])
+
+  useEffect(() => {
+    setCheckedCodes((prev) => {
+      const alive = new Set(filtered.map((m) => m.moduleCode.toLowerCase()))
+      let changed = false
+      const next = new Set()
+      for (const code of prev) {
+        if (alive.has(code)) next.add(code)
+        else changed = true
+      }
+      return changed ? next : prev
+    })
+  }, [filtered])
 
   const selected = useMemo(() => {
     if (!selectedCode) return null
@@ -178,6 +205,82 @@ export default function ModuleClustersPage() {
       null
     )
   }, [filtered, selectedCode])
+
+  const checkedCount = checkedCodes.size
+  const allFilteredChecked =
+    filtered.length > 0 &&
+    filtered.every((m) => checkedCodes.has(m.moduleCode.toLowerCase()))
+  const someFilteredChecked = filtered.some((m) =>
+    checkedCodes.has(m.moduleCode.toLowerCase())
+  )
+
+  function toggleChecked(code, e) {
+    e?.stopPropagation()
+    const key = code.toLowerCase()
+    setCheckedCodes((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  function toggleAllFiltered() {
+    setCheckedCodes((prev) => {
+      const next = new Set(prev)
+      if (allFilteredChecked) {
+        for (const m of filtered) next.delete(m.moduleCode.toLowerCase())
+      } else {
+        for (const m of filtered) next.add(m.moduleCode.toLowerCase())
+      }
+      return next
+    })
+  }
+
+  const deletableSaved = useMemo(() => {
+    const items = []
+    for (const key of checkedCodes) {
+      const saved = savedByName.get(key)
+      if (saved) items.push(saved)
+    }
+    return items
+  }, [checkedCodes, savedByName])
+
+  async function confirmDeleteSaved() {
+    if (deleting || deletableSaved.length === 0) return
+    setDeleting(true)
+    setError(null)
+    const failed = []
+    for (const m of deletableSaved) {
+      try {
+        await deleteModule(m.id)
+      } catch {
+        failed.push(m)
+      }
+    }
+    setSavedModules((prev) => {
+      const failedIds = new Set(failed.map((f) => f.id))
+      const deletedIds = new Set(
+        deletableSaved.filter((m) => !failedIds.has(m.id)).map((m) => m.id)
+      )
+      return prev.filter((m) => !deletedIds.has(m.id))
+    })
+    setCheckedCodes((prev) => {
+      const next = new Set(prev)
+      for (const m of deletableSaved) {
+        if (!failed.some((f) => f.id === m.id)) {
+          next.delete(m.name.trim().toLowerCase())
+        }
+      }
+      return next
+    })
+    setDeleting(false)
+    if (failed.length > 0) {
+      setError(`Could not remove ${failed.length} saved module(s). Try again.`)
+    } else {
+      setPendingDelete(false)
+    }
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
@@ -216,7 +319,6 @@ export default function ModuleClustersPage() {
           <LoadingState message="Loading module clusters..." />
         ) : (
           <>
-            {/* Controls */}
             <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 shadow-sm space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 {SCOPES.map((s) => (
@@ -226,6 +328,7 @@ export default function ModuleClustersPage() {
                     onClick={() => {
                       setScope(s.id)
                       setSelectedCode(null)
+                      setCheckedCodes(new Set())
                     }}
                     className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors ${
                       scope === s.id
@@ -254,6 +357,34 @@ export default function ModuleClustersPage() {
                   className="w-full h-10 pl-9 pr-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500"
                 />
               </div>
+
+              {checkedCount > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    {checkedCount} selected
+                    {deletableSaved.length > 0
+                      ? ` · ${deletableSaved.length} in saved list`
+                      : ' · none in saved list'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={deleting || deletableSaved.length === 0}
+                    onClick={() => setPendingDelete(true)}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
+                  >
+                    <Trash2 size={13} />
+                    Delete from saved modules
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setCheckedCodes(new Set())}
+                    className="h-8 px-3 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+                  >
+                    Clear
+                  </button>
+                </div>
+              )}
             </div>
 
             {filtered.length === 0 ? (
@@ -270,45 +401,73 @@ export default function ModuleClustersPage() {
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                {/* Module list */}
                 <aside className="lg:col-span-4 xl:col-span-3">
                   <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-                    <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
+                    <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Modules
                       </p>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={allFilteredChecked}
+                          ref={(el) => {
+                            if (el) el.indeterminate = someFilteredChecked && !allFilteredChecked
+                          }}
+                          onChange={toggleAllFiltered}
+                          disabled={deleting}
+                          className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-indigo-600 focus:ring-indigo-500/40"
+                        />
+                        Select
+                      </label>
                     </div>
                     <ul className="max-h-[min(70vh,560px)] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/80">
                       {filtered.map((m) => {
+                        const key = m.moduleCode.toLowerCase()
                         const active =
                           selectedCode &&
                           m.moduleCode.toLowerCase() === selectedCode.toLowerCase()
+                        const checked = checkedCodes.has(key)
+                        const inSaved = savedByName.has(key)
                         return (
-                          <li key={m.moduleCode.toLowerCase()}>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedCode(m.moduleCode)}
-                              className={`w-full text-left px-4 py-3 transition-colors ${
+                          <li key={key}>
+                            <div
+                              className={`flex items-start gap-2 px-3 py-2.5 transition-colors ${
                                 active
                                   ? 'bg-indigo-50 dark:bg-indigo-900/25'
                                   : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'
                               }`}
                             >
-                              <p
-                                className={`text-sm font-mono font-semibold truncate ${
-                                  active
-                                    ? 'text-indigo-700 dark:text-indigo-300'
-                                    : 'text-slate-800 dark:text-slate-100'
-                                }`}
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => toggleChecked(m.moduleCode, e)}
+                                disabled={deleting}
+                                aria-label={`Select ${m.moduleCode}`}
+                                className="mt-1 w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-indigo-600 focus:ring-indigo-500/40 shrink-0"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setSelectedCode(m.moduleCode)}
+                                className="min-w-0 flex-1 text-left"
                               >
-                                {m.moduleCode}
-                              </p>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                {m.clientCount} client{m.clientCount !== 1 ? 's' : ''} ·{' '}
-                                {m.assignmentCount} assignment
-                                {m.assignmentCount !== 1 ? 's' : ''}
-                              </p>
-                            </button>
+                                <p
+                                  className={`text-sm font-mono font-semibold truncate ${
+                                    active
+                                      ? 'text-indigo-700 dark:text-indigo-300'
+                                      : 'text-slate-800 dark:text-slate-100'
+                                  }`}
+                                >
+                                  {m.moduleCode}
+                                </p>
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                  {m.clientCount} client{m.clientCount !== 1 ? 's' : ''} ·{' '}
+                                  {m.assignmentCount} assignment
+                                  {m.assignmentCount !== 1 ? 's' : ''}
+                                  {inSaved ? ' · saved' : ''}
+                                </p>
+                              </button>
+                            </div>
                           </li>
                         )
                       })}
@@ -316,7 +475,6 @@ export default function ModuleClustersPage() {
                   </div>
                 </aside>
 
-                {/* Selected module → clients */}
                 <section className="lg:col-span-8 xl:col-span-9">
                   {selected ? (
                     <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
@@ -360,6 +518,21 @@ export default function ModuleClustersPage() {
           </>
         )}
       </main>
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={`Remove ${deletableSaved.length} saved module${deletableSaved.length !== 1 ? 's' : ''}?`}
+          message="These codes will be removed from your saved Modules list (dropdown). Assignments that already use these codes will not be deleted or changed."
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          confirmVariant="danger"
+          loading={deleting}
+          onCancel={() => {
+            if (!deleting) setPendingDelete(false)
+          }}
+          onConfirm={confirmDeleteSaved}
+        />
+      )}
     </div>
   )
 }

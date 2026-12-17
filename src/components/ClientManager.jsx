@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { X, Plus, Trash2, Contact, BookOpen, Loader2, Search, Pencil, Check } from 'lucide-react'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 /**
  * One place for saved Clients and Module codes (two tabs).
@@ -27,6 +28,8 @@ export default function ClientManager({
   const [editName, setEditName] = useState('')
   const [savingId, setSavingId] = useState(null)
   const [error, setError] = useState(null)
+  /** Pending confirm: { type: 'single'|'bulk', id?, name?, ids? } */
+  const [pendingDelete, setPendingDelete] = useState(null)
   const inputRef = useRef(null)
   const editInputRef = useRef(null)
 
@@ -41,6 +44,10 @@ export default function ClientManager({
   useEffect(() => {
     function onKey(e) {
       if (e.key === 'Escape') {
+        if (pendingDelete) {
+          setPendingDelete(null)
+          return
+        }
         if (editingId) {
           setEditingId(null)
           setEditName('')
@@ -62,7 +69,7 @@ export default function ClientManager({
       document.body.style.overflow = prev
       clearTimeout(t)
     }
-  }, [onClose, editingId, selectedIds.size])
+  }, [onClose, editingId, selectedIds.size, pendingDelete])
 
   useEffect(() => {
     if (editingId) {
@@ -182,34 +189,46 @@ export default function ClientManager({
     })
   }
 
-  async function handleDelete(id) {
-    if (editingId === id) cancelEdit()
-    setDeletingId(id)
-    setError(null)
-    try {
-      await onDelete?.(id)
-      setSelectedIds((prev) => {
-        if (!prev.has(id)) return prev
-        const next = new Set(prev)
-        next.delete(id)
-        return next
-      })
-    } catch (err) {
-      setError(err?.message || `Could not remove ${itemLabel}`)
-    } finally {
-      setDeletingId(null)
-    }
+  function requestDeleteOne(item) {
+    setPendingDelete({ type: 'single', id: item.id, name: item.name })
   }
 
-  async function handleBulkDelete() {
+  function requestBulkDelete() {
     const ids = [...selectedIds]
-    if (ids.length === 0 || bulkDeleting) return
-    const noun = ids.length === 1 ? itemLabel : itemLabelPlural
-    const ok = window.confirm(
-      `Remove ${ids.length} selected ${noun} from your saved list?\n\nAssignments that use these names will not be deleted.`
-    )
-    if (!ok) return
+    if (ids.length === 0) return
+    setPendingDelete({ type: 'bulk', ids })
+  }
 
+  async function confirmPendingDelete() {
+    if (!pendingDelete || deletingId || bulkDeleting) return
+
+    if (pendingDelete.type === 'single') {
+      const id = pendingDelete.id
+      if (editingId === id) cancelEdit()
+      setDeletingId(id)
+      setError(null)
+      try {
+        await onDelete?.(id)
+        setSelectedIds((prev) => {
+          if (!prev.has(id)) return prev
+          const next = new Set(prev)
+          next.delete(id)
+          return next
+        })
+        setPendingDelete(null)
+      } catch (err) {
+        setError(err?.message || `Could not remove ${itemLabel}`)
+      } finally {
+        setDeletingId(null)
+      }
+      return
+    }
+
+    const ids = pendingDelete.ids || []
+    if (ids.length === 0) {
+      setPendingDelete(null)
+      return
+    }
     if (editingId && ids.includes(editingId)) cancelEdit()
     setBulkDeleting(true)
     setError(null)
@@ -227,6 +246,8 @@ export default function ClientManager({
       setError(
         `Could not remove ${failed.length} ${failed.length === 1 ? itemLabel : itemLabelPlural}. Try again.`
       )
+    } else {
+      setPendingDelete(null)
     }
   }
 
@@ -447,7 +468,7 @@ export default function ClientManager({
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDelete(c.id)}
+                          onClick={() => requestDeleteOne(c)}
                           disabled={busy}
                           className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 hover:text-rose-600 dark:hover:text-rose-400 transition-colors disabled:opacity-50"
                           title="Remove"
@@ -472,7 +493,7 @@ export default function ClientManager({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={handleBulkDelete}
+                onClick={requestBulkDelete}
                 disabled={busy}
                 className="flex-1 inline-flex items-center justify-center gap-2 h-9 px-3 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
               >
@@ -499,6 +520,31 @@ export default function ClientManager({
           </p>
         </div>
       </div>
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={
+            pendingDelete.type === 'single'
+              ? `Remove this ${itemLabel}?`
+              : `Remove ${pendingDelete.ids?.length || 0} ${
+                  (pendingDelete.ids?.length || 0) === 1 ? itemLabel : itemLabelPlural
+                }?`
+          }
+          message={
+            pendingDelete.type === 'single'
+              ? `“${pendingDelete.name}” will be removed from your saved list. Assignments that use this name will not be deleted.`
+              : `Selected ${itemLabelPlural} will be removed from your saved list. Assignments that use these names will not be deleted.`
+          }
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          confirmVariant="danger"
+          loading={Boolean(deletingId) || bulkDeleting}
+          onCancel={() => {
+            if (!deletingId && !bulkDeleting) setPendingDelete(null)
+          }}
+          onConfirm={confirmPendingDelete}
+        />
+      )}
     </div>
   )
 }

@@ -21,7 +21,7 @@ export default function ConfirmDialog({
       : 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
       <div
         className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-sm"
         onClick={loading ? undefined : onCancel}
