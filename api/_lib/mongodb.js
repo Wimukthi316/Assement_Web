@@ -65,6 +65,16 @@ export async function getClientsCollection() {
   return client.db('assigntrack').collection('clients')
 }
 
+export async function getModulesCollection() {
+  const promise = getClientPromise()
+  if (!promise) {
+    throw new Error('MONGODB_NOT_CONFIGURED')
+  }
+
+  const client = await promise
+  return client.db('assigntrack').collection('modules')
+}
+
 export function sanitizeAssignment(doc) {
   if (!doc) return null
   const { _id, ...rest } = doc

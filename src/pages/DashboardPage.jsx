@@ -30,6 +30,10 @@ import {
   createClient,
   updateClient,
   deleteClient,
+  fetchModules,
+  createModule,
+  updateModule,
+  deleteModule,
 } from '../services/api.js'
 import Header from '../components/Header.jsx'
 import SummaryCards from '../components/SummaryCards.jsx'
@@ -59,8 +63,10 @@ export default function DashboardPage() {
   const [assignments, setAssignments] = useState([])
   const [subcontractors, setSubcontractors] = useState([])
   const [clients, setClients] = useState([])
+  const [modules, setModules] = useState([])
   const [showSubManager, setShowSubManager] = useState(false)
   const [showClientManager, setShowClientManager] = useState(false)
+  const [directoryTab, setDirectoryTab] = useState('clients')
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -123,11 +129,22 @@ export default function DashboardPage() {
     }
   }, [user])
 
+  const loadModules = useCallback(async () => {
+    if (!user) return
+    try {
+      const data = await fetchModules()
+      setModules(Array.isArray(data) ? data : [])
+    } catch {
+      // Non-fatal: dropdown still works with inline add.
+    }
+  }, [user])
+
   useEffect(() => {
     if (!user) return
     loadSubcontractors()
     loadClients()
-  }, [user, loadSubcontractors, loadClients])
+    loadModules()
+  }, [user, loadSubcontractors, loadClients, loadModules])
 
   const handleCreateSubcontractor = useCallback(async (name) => {
     const created = await createSubcontractor(name)
@@ -184,6 +201,34 @@ export default function DashboardPage() {
   const handleDeleteClient = useCallback(async (id) => {
     await deleteClient(id)
     setClients((prev) => prev.filter((c) => c.id !== id))
+  }, [])
+
+  const handleCreateModule = useCallback(async (name) => {
+    const created = await createModule(name)
+    setModules((prev) => {
+      if (prev.some((m) => m.id === created.id)) return prev
+      return [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
+    })
+    return created
+  }, [])
+
+  const handleUpdateModule = useCallback(async (id, name) => {
+    const updated = await updateModule(id, name)
+    const { assignmentsUpdated = 0, ...record } = updated
+    setModules((prev) =>
+      [...prev.map((m) => (m.id === id ? { ...m, ...record } : m))].sort((a, b) =>
+        a.name.localeCompare(b.name)
+      )
+    )
+    if (assignmentsUpdated > 0) {
+      await loadAssignments()
+    }
+    return updated
+  }, [loadAssignments])
+
+  const handleDeleteModule = useCallback(async (id) => {
+    await deleteModule(id)
+    setModules((prev) => prev.filter((m) => m.id !== id))
   }, [])
 
   useEffect(() => {
@@ -548,15 +593,19 @@ export default function DashboardPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
-                  onClick={() => setShowClientManager(true)}
+                  onClick={() => {
+                    setDirectoryTab('clients')
+                    setShowClientManager(true)
+                  }}
                   disabled={saving}
                   className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                  title="Manage your saved client names"
+                  title="Manage saved clients and module codes"
                 >
                   <Contact size={16} />
-                  <span className="hidden sm:inline">Clients</span>
+                  <span className="hidden sm:inline">Clients & Modules</span>
+                  <span className="sm:hidden">Lists</span>
                   <span className="min-w-[1.25rem] px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">
-                    {clients.length}
+                    {clients.length + modules.length}
                   </span>
                 </button>
                 <button
@@ -589,7 +638,7 @@ export default function DashboardPage() {
                       onClick={() => setShowSettledConfirm(true)}
                       disabled={saving || settlement.settled.length === 0}
                       className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shadow-lg shadow-emerald-500/25"
-                      title="Archive only assignments that are Completed and fully paid on both sides"
+                      title="Move only completed + fully paid jobs to History. Unpaid/pending stay open."
                     >
                       <PackageCheck size={16} />
                       <span className="hidden sm:inline">Archive Settled</span>
@@ -602,7 +651,7 @@ export default function DashboardPage() {
                       onClick={() => setShowResetConfirm(true)}
                       disabled={saving || currentAssignments.length === 0}
                       className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      title="Archive current season and reset dashboard totals to zero"
+                      title="Move ALL current jobs to History (even unpaid) and start a fresh season. Restorable later."
                     >
                       <RotateCcw size={16} />
                       <span className="hidden sm:inline">Close Season / Reset</span>
@@ -621,6 +670,21 @@ export default function DashboardPage() {
                 </button>
               </div>
             </div>
+
+            {!isHistoryTab && (
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/40 px-4 py-3 space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <p>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">Archive Settled:</span>{' '}
+                  Only moves jobs that are Completed and fully paid (client + sub). Unpaid / pending stay in
+                  the current season.
+                </p>
+                <p>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">Close Season / Reset:</span>{' '}
+                  Moves everything currently open to History — including pending and unpaid — then clears
+                  current totals for a new season. Nothing is deleted; restore from History anytime.
+                </p>
+              </div>
+            )}
 
             <AssignmentTable
               assignments={filteredAssignments}
@@ -648,6 +712,8 @@ export default function DashboardPage() {
           saving={saving}
           clients={clients}
           onCreateClient={handleCreateClient}
+          modules={modules}
+          onCreateModule={handleCreateModule}
           subcontractors={subcontractors}
           onCreateSubcontractor={handleCreateSubcontractor}
           selfName={selfName}
@@ -657,9 +723,14 @@ export default function DashboardPage() {
       {showClientManager && (
         <ClientManager
           clients={clients}
-          onCreate={handleCreateClient}
-          onUpdate={handleUpdateClient}
-          onDelete={handleDeleteClient}
+          modules={modules}
+          initialTab={directoryTab}
+          onCreateClient={handleCreateClient}
+          onUpdateClient={handleUpdateClient}
+          onDeleteClient={handleDeleteClient}
+          onCreateModule={handleCreateModule}
+          onUpdateModule={handleUpdateModule}
+          onDeleteModule={handleDeleteModule}
           onClose={() => setShowClientManager(false)}
         />
       )}
@@ -705,11 +776,11 @@ export default function DashboardPage() {
           message={
             <>
               <span className="block">
-                This moves the {settlement.settled.length} assignment(s) that are
-                Completed and fully paid (client and subcontractor) into History
+                Safe cleanup: only the {settlement.settled.length} assignment(s) that are
+                Completed and fully paid (client and subcontractor) go to History
                 as a new season. The other{' '}
-                {settlement.blocked.length} assignment(s) stay in the current
-                season.
+                {settlement.blocked.length} unpaid / unfinished assignment(s) stay
+                in the current season.
               </span>
               {settlement.blocked.length > 0 && (
                 <span className="block mt-2 text-left text-xs text-slate-400 dark:text-slate-500">
@@ -758,7 +829,7 @@ export default function DashboardPage() {
       {showResetConfirm && (
         <ConfirmDialog
           title="Close Season & Reset Totals"
-          message={`This will move all ${currentAssignments.length} current assignment(s) into History — including pending and unpaid ones — and reset current totals to zero. Nothing is deleted. You can restore that season from the History tab later. Continue?`}
+          message={`This closes the whole current season: all ${currentAssignments.length} assignment(s) move to History — including pending and unpaid — and current totals go to zero so you can start fresh. Nothing is deleted. Use Restore on that History season if you closed it by mistake. Continue?`}
           confirmLabel="Close Season"
           confirmVariant="primary"
           onConfirm={handleResetSeason}

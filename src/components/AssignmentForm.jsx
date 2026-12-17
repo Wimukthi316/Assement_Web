@@ -98,6 +98,8 @@ export default function AssignmentForm({
   saving = false,
   clients = [],
   onCreateClient,
+  modules = [],
+  onCreateModule,
   subcontractors = [],
   onCreateSubcontractor,
   selfName = 'Me',
@@ -246,7 +248,8 @@ export default function AssignmentForm({
                 <Field label="Client Name" required>
                   <ClientSelect
                     value={form.clientName}
-                    clients={clients}
+                    items={clients}
+                    variant="client"
                     onCreate={onCreateClient}
                     hasError={Boolean(errors.clientName)}
                     onChange={(name) => set('clientName', name)}
@@ -257,11 +260,13 @@ export default function AssignmentForm({
                 </Field>
 
                 <Field label="Module Code" required>
-                  <input
-                    className={`${inputClass} ${errors.moduleCode ? 'border-rose-400 focus:ring-rose-500/50' : ''}`}
-                    placeholder="Research Methodology001"
+                  <ClientSelect
                     value={form.moduleCode}
-                    onChange={(e) => set('moduleCode', e.target.value)}
+                    items={modules}
+                    variant="module"
+                    onCreate={onCreateModule}
+                    hasError={Boolean(errors.moduleCode)}
+                    onChange={(name) => set('moduleCode', name)}
                   />
                   {errors.moduleCode && (
                     <p className="text-xs text-rose-500 mt-1">{errors.moduleCode}</p>

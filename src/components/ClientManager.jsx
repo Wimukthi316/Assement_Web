@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Plus, Trash2, Contact, Loader2, Search, Pencil, Check } from 'lucide-react'
+import { X, Plus, Trash2, Contact, BookOpen, Loader2, Search, Pencil, Check } from 'lucide-react'
 
 /**
- * Manage the saved client "address book" — add, rename, remove.
+ * One place for saved Clients and Module codes (two tabs).
  */
 export default function ClientManager({
   clients = [],
-  onCreate,
-  onUpdate,
-  onDelete,
+  modules = [],
+  onCreateClient,
+  onUpdateClient,
+  onDeleteClient,
+  onCreateModule,
+  onUpdateModule,
+  onDeleteModule,
   onClose,
+  initialTab = 'clients',
 }) {
+  const [tab, setTab] = useState(initialTab === 'modules' ? 'modules' : 'clients')
   const [name, setName] = useState('')
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
@@ -21,6 +27,12 @@ export default function ClientManager({
   const [error, setError] = useState(null)
   const inputRef = useRef(null)
   const editInputRef = useRef(null)
+
+  const isModules = tab === 'modules'
+  const list = isModules ? modules : clients
+  const onCreate = isModules ? onCreateModule : onCreateClient
+  const onUpdate = isModules ? onUpdateModule : onUpdateClient
+  const onDelete = isModules ? onDeleteModule : onDeleteClient
 
   useEffect(() => {
     function onKey(e) {
@@ -54,10 +66,16 @@ export default function ClientManager({
     }
   }, [editingId])
 
+  useEffect(() => {
+    setName('')
+    setQuery('')
+    setError(null)
+    setEditingId(null)
+    setEditName('')
+  }, [tab])
+
   const q = query.trim().toLowerCase()
-  const filtered = q
-    ? clients.filter((c) => c.name.toLowerCase().includes(q))
-    : clients
+  const filtered = q ? list.filter((c) => c.name.toLowerCase().includes(q)) : list
 
   async function handleAdd(e) {
     e?.preventDefault()
@@ -70,7 +88,7 @@ export default function ClientManager({
       setName('')
       inputRef.current?.focus()
     } catch (err) {
-      setError(err?.message || 'Could not add client')
+      setError(err?.message || `Could not add ${isModules ? 'module' : 'client'}`)
     } finally {
       setAdding(false)
     }
@@ -96,7 +114,7 @@ export default function ClientManager({
       return
     }
 
-    const current = clients.find((c) => c.id === editingId)
+    const current = list.find((c) => c.id === editingId)
     if (current && current.name.trim().toLowerCase() === trimmed.toLowerCase()) {
       cancelEdit()
       return
@@ -108,7 +126,7 @@ export default function ClientManager({
       await onUpdate?.(editingId, trimmed)
       cancelEdit()
     } catch (err) {
-      setError(err?.message || 'Could not rename client')
+      setError(err?.message || `Could not rename ${isModules ? 'module' : 'client'}`)
     } finally {
       setSavingId(null)
     }
@@ -121,7 +139,7 @@ export default function ClientManager({
     try {
       await onDelete?.(id)
     } catch (err) {
-      setError(err?.message || 'Could not remove client')
+      setError(err?.message || `Could not remove ${isModules ? 'module' : 'client'}`)
     } finally {
       setDeletingId(null)
     }
@@ -136,18 +154,18 @@ export default function ClientManager({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="client-manager-title"
+        aria-labelledby="directory-manager-title"
         className="relative z-10 flex flex-col w-full max-w-lg max-h-[min(90vh,760px)] rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden"
       >
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
           <div className="flex items-center gap-2.5">
             <Contact size={18} className="text-indigo-500" />
             <div>
-              <h2 id="client-manager-title" className="text-base font-bold text-slate-900 dark:text-white">
-                Clients
+              <h2 id="directory-manager-title" className="text-base font-bold text-slate-900 dark:text-white">
+                Clients & Modules
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {clients.length} saved · used in the Add Assignment dropdown
+                Saved lists for the Add Assignment dropdowns
               </p>
             </div>
           </div>
@@ -160,14 +178,45 @@ export default function ClientManager({
           </button>
         </div>
 
-        <div className="px-5 sm:px-6 pt-4 pb-3 shrink-0">
+        <div className="px-5 sm:px-6 pt-3 shrink-0">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-700/60">
+            <button
+              type="button"
+              onClick={() => setTab('clients')}
+              className={`flex items-center justify-center gap-1.5 h-9 rounded-lg text-sm font-semibold transition-colors ${
+                !isModules
+                  ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <Contact size={14} />
+              Clients
+              <span className="text-[11px] tabular-nums opacity-70">{clients.length}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('modules')}
+              className={`flex items-center justify-center gap-1.5 h-9 rounded-lg text-sm font-semibold transition-colors ${
+                isModules
+                  ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+            >
+              <BookOpen size={14} />
+              Modules
+              <span className="text-[11px] tabular-nums opacity-70">{modules.length}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="px-5 sm:px-6 pt-3 pb-3 shrink-0">
           <form onSubmit={handleAdd} className="flex gap-2">
             <input
               ref={inputRef}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Add a client name…"
-              maxLength={80}
+              placeholder={isModules ? 'Add a module code…' : 'Add a client name…'}
+              maxLength={120}
               className="flex-1 h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500"
             />
             <button
@@ -182,7 +231,7 @@ export default function ClientManager({
           {error && <p className="text-xs text-rose-500 mt-2">{error}</p>}
         </div>
 
-        {clients.length > 6 && (
+        {list.length > 6 && (
           <div className="px-5 sm:px-6 pb-2 shrink-0">
             <div className="relative">
               <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -199,10 +248,16 @@ export default function ClientManager({
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pb-5">
           {filtered.length === 0 ? (
             <div className="py-10 text-center">
-              <Contact size={32} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+              {isModules ? (
+                <BookOpen size={32} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+              ) : (
+                <Contact size={32} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+              )}
               <p className="text-sm text-slate-500 dark:text-slate-400">
-                {clients.length === 0
-                  ? 'No clients yet. Add your first one above.'
+                {list.length === 0
+                  ? isModules
+                    ? 'No modules yet. Add your first code above.'
+                    : 'No clients yet. Add your first one above.'
                   : 'No matches for your search.'}
               </p>
             </div>
@@ -224,7 +279,7 @@ export default function ClientManager({
                           ref={editInputRef}
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          maxLength={80}
+                          maxLength={120}
                           disabled={isSaving}
                           className="flex-1 min-w-0 h-9 px-2.5 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-indigo-300 dark:border-indigo-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                         />

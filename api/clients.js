@@ -1,6 +1,10 @@
 import { randomUUID } from 'crypto'
 import { withAuth } from './_lib/authMiddleware.js'
-import { getClientsCollection, getAssignmentsCollection } from './_lib/mongodb.js'
+import {
+  getClientsCollection,
+  getModulesCollection,
+  getAssignmentsCollection,
+} from './_lib/mongodb.js'
 
 function sanitize(doc) {
   if (!doc) return null
@@ -12,22 +16,51 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function validateName(name) {
+function resolveType(req) {
+  const raw = (req.query?.type || req.body?.type || 'client').toString().toLowerCase()
+  if (raw === 'module' || raw === 'modules' || raw === 'modulecode') return 'module'
+  return 'client'
+}
+
+function typeConfig(type) {
+  if (type === 'module') {
+    return {
+      type: 'module',
+      label: 'Module code',
+      getCollection: getModulesCollection,
+      assignmentField: 'moduleCode',
+      notFound: 'Module code not found',
+      idRequired: 'Module code ID is required',
+      nameRequired: 'Module code is required',
+    }
+  }
+  return {
+    type: 'client',
+    label: 'Client',
+    getCollection: getClientsCollection,
+    assignmentField: 'clientName',
+    notFound: 'Client not found',
+    idRequired: 'Client ID is required',
+    nameRequired: 'Client name is required',
+  }
+}
+
+function validateName(name, nameRequired) {
   const trimmed = (name || '').trim()
-  if (!trimmed) return { error: 'Client name is required' }
-  if (trimmed.length > 80) return { error: 'Name is too long (max 80 characters)' }
+  if (!trimmed) return { error: nameRequired }
+  if (trimmed.length > 120) return { error: 'Name is too long (max 120 characters)' }
   return { name: trimmed }
 }
 
 /**
- * Client "address book" — same pattern as subcontractors, one Hobby function:
- *   GET    -> list saved clients (A→Z)
- *   POST   -> add { name } (case-insensitive de-dupe)
- *   PUT    -> rename { id, name } and sync matching assignment.clientName
- *   DELETE -> remove by ?id=
+ * Shared address book for clients + module codes (one Hobby serverless fn):
+ *   ?type=client (default) | ?type=module
+ *   GET / POST / PUT / DELETE
+ * Rename syncs matching assignment.clientName or assignment.moduleCode.
  */
 async function handler(req, res) {
-  const collection = await getClientsCollection()
+  const cfg = typeConfig(resolveType(req))
+  const collection = await cfg.getCollection()
 
   if (req.method === 'GET') {
     const list = await collection
@@ -38,7 +71,7 @@ async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const { name, error } = validateName(req.body?.name)
+    const { name, error } = validateName(req.body?.name, cfg.nameRequired)
     if (error) return res.status(400).json({ error })
 
     const existing = await collection.findOne({
@@ -64,15 +97,15 @@ async function handler(req, res) {
   if (req.method === 'PUT' || req.method === 'PATCH') {
     const id = req.body?.id || req.query?.id
     if (!id) {
-      return res.status(400).json({ error: 'Client ID is required' })
+      return res.status(400).json({ error: cfg.idRequired })
     }
 
-    const { name, error } = validateName(req.body?.name)
+    const { name, error } = validateName(req.body?.name, cfg.nameRequired)
     if (error) return res.status(400).json({ error })
 
     const current = await collection.findOne({ id, userId: req.user.uid })
     if (!current) {
-      return res.status(404).json({ error: 'Client not found' })
+      return res.status(404).json({ error: cfg.notFound })
     }
 
     const oldName = current.name
@@ -104,14 +137,14 @@ async function handler(req, res) {
       const updateResult = await assignments.updateMany(
         {
           userId: req.user.uid,
-          clientName: {
+          [cfg.assignmentField]: {
             $regex: `^${escapeRegex(oldName)}$`,
             $options: 'i',
           },
         },
         {
           $set: {
-            clientName: name,
+            [cfg.assignmentField]: name,
             updatedAt: now,
           },
         }
@@ -128,11 +161,11 @@ async function handler(req, res) {
   if (req.method === 'DELETE') {
     const id = req.query?.id || req.body?.id
     if (!id) {
-      return res.status(400).json({ error: 'Client ID is required' })
+      return res.status(400).json({ error: cfg.idRequired })
     }
     const result = await collection.deleteOne({ id, userId: req.user.uid })
     if (result.deletedCount === 0) {
-      return res.status(404).json({ error: 'Client not found' })
+      return res.status(404).json({ error: cfg.notFound })
     }
     return res.status(200).json({ success: true, id })
   }

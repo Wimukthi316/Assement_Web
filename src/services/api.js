@@ -132,27 +132,51 @@ export async function deleteSubcontractor(id) {
   })
 }
 
-// --- Clients (saved "address book" of names) ---
+// --- Clients + module codes (shared /clients?type=… address book) ---
 export async function fetchClients() {
-  return request('/clients')
+  return request('/clients?type=client')
 }
 
 export async function createClient(name) {
-  return request('/clients', {
+  return request('/clients?type=client', {
     method: 'POST',
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, type: 'client' }),
   })
 }
 
 export async function updateClient(id, name) {
-  return request('/clients', {
+  return request('/clients?type=client', {
     method: 'PUT',
-    body: JSON.stringify({ id, name }),
+    body: JSON.stringify({ id, name, type: 'client' }),
   })
 }
 
 export async function deleteClient(id) {
-  return request(`/clients?id=${encodeURIComponent(id)}`, {
+  return request(`/clients?type=client&id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function fetchModules() {
+  return request('/clients?type=module')
+}
+
+export async function createModule(name) {
+  return request('/clients?type=module', {
+    method: 'POST',
+    body: JSON.stringify({ name, type: 'module' }),
+  })
+}
+
+export async function updateModule(id, name) {
+  return request('/clients?type=module', {
+    method: 'PUT',
+    body: JSON.stringify({ id, name, type: 'module' }),
+  })
+}
+
+export async function deleteModule(id) {
+  return request(`/clients?type=module&id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
 }

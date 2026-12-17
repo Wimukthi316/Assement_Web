@@ -1,18 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, Search, User, Plus, Check, X, Loader2 } from 'lucide-react'
+import { ChevronDown, Search, User, BookOpen, Plus, Check, X, Loader2 } from 'lucide-react'
 
 /**
- * Searchable client picker — same UX as SubcontractorSelect, without "ME".
- * Saved clients A→Z, type-to-add, clear selection.
+ * Searchable saved-name picker for clients or module codes.
  */
 export default function ClientSelect({
   value = '',
-  clients = [],
+  items = [],
   onChange,
   onCreate,
   className = '',
   hasError = false,
+  variant = 'client', // 'client' | 'module'
 }) {
+  const isModule = variant === 'module'
+  const Icon = isModule ? BookOpen : User
+  const labels = isModule
+    ? {
+        placeholder: 'Select or add a module code',
+        search: 'Search or type a module code…',
+        empty: 'No saved modules yet. Type a code to add one.',
+        add: (q) => `Add “${q}” to my modules`,
+        clear: 'Clear module',
+      }
+    : {
+        placeholder: 'Select or add a client',
+        search: 'Search or type a new name…',
+        empty: 'No saved clients yet. Type a name to add one.',
+        add: (q) => `Add “${q}” to my clients`,
+        clear: 'Clear client',
+      }
+
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [creating, setCreating] = useState(false)
@@ -39,13 +57,13 @@ export default function ClientSelect({
 
   const q = query.trim().toLowerCase()
   const filtered = useMemo(() => {
-    if (!q) return clients
-    return clients.filter((c) => c.name.toLowerCase().includes(q))
-  }, [clients, q])
+    if (!q) return items
+    return items.filter((c) => c.name.toLowerCase().includes(q))
+  }, [items, q])
 
   const exactExists = useMemo(
-    () => clients.some((c) => c.name.trim().toLowerCase() === q),
-    [clients, q]
+    () => items.some((c) => c.name.trim().toLowerCase() === q),
+    [items, q]
   )
   const canAdd = q.length > 0 && !exactExists
 
@@ -77,11 +95,11 @@ export default function ClientSelect({
 
   const triggerLabel = value ? (
     <span className="flex items-center gap-2 min-w-0">
-      <User size={14} className="text-slate-400 shrink-0" />
+      <Icon size={14} className="text-slate-400 shrink-0" />
       <span className="truncate text-slate-800 dark:text-slate-100">{value}</span>
     </span>
   ) : (
-    <span className="text-slate-400">Select or add a client</span>
+    <span className="text-slate-400">{labels.placeholder}</span>
   )
 
   const rowBase =
@@ -129,7 +147,7 @@ export default function ClientSelect({
                     else if (filtered.length === 1) pick(filtered[0].name)
                   }
                 }}
-                placeholder="Search or type a new name…"
+                placeholder={labels.search}
                 className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
               />
             </div>
@@ -146,7 +164,7 @@ export default function ClientSelect({
                     onClick={() => pick(c.name)}
                     className={`${rowBase} hover:bg-slate-50 dark:hover:bg-slate-700/40`}
                   >
-                    <User size={14} className="text-slate-400 shrink-0" />
+                    <Icon size={14} className="text-slate-400 shrink-0" />
                     <span className="truncate flex-1 text-slate-700 dark:text-slate-200">{c.name}</span>
                     {selected && <Check size={15} className="text-indigo-500 shrink-0" />}
                   </button>
@@ -154,11 +172,7 @@ export default function ClientSelect({
               })
             ) : (
               !canAdd && (
-                <p className="px-3 py-3 text-xs text-slate-400 text-center">
-                  {clients.length === 0
-                    ? 'No saved clients yet. Type a name to add one.'
-                    : 'No matches.'}
-                </p>
+                <p className="px-3 py-3 text-xs text-slate-400 text-center">{labels.empty}</p>
               )
             )}
 
@@ -174,7 +188,7 @@ export default function ClientSelect({
                 ) : (
                   <Plus size={14} className="shrink-0" />
                 )}
-                <span className="truncate">Add “{query.trim()}” to my clients</span>
+                <span className="truncate">{labels.add(query.trim())}</span>
               </button>
             )}
           </div>
@@ -186,7 +200,7 @@ export default function ClientSelect({
               className={`${rowBase} text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/40 rounded-lg`}
             >
               <X size={14} className="shrink-0" />
-              Clear client
+              {labels.clear}
             </button>
           </div>
         </div>
