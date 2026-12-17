@@ -37,7 +37,7 @@ function Select({ value, onChange, options, className = '' }) {
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`h-9 pl-3 pr-8 text-sm rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500 cursor-pointer shrink-0 ${className}`}
+      className={`h-9 pl-3 pr-8 text-sm rounded-lg bg-[var(--color-bg)] border border-[var(--color-line-strong)] text-[var(--color-ink)] focus:outline-none focus:border-[var(--color-ink)] cursor-pointer shrink-0 ${className}`}
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -65,24 +65,24 @@ export default function FilterBar({ filters, setFilters, sortConfig, setSortConf
   }
 
   return (
-    <div className="surface-panel rounded-2xl p-4 overflow-hidden">
+    <div className="panel rounded-2xl p-4 overflow-hidden">
       <div className="flex flex-col gap-3">
         <div className="relative w-full">
           <Search
             size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-mute)] pointer-events-none"
           />
           <input
             type="text"
-            placeholder="Search client, module, sub..."
+            placeholder="Search client, module, sub…"
             value={filters.search}
             onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-            className="w-full h-9 pl-9 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500"
+            className="field !pl-9 !h-9"
           />
         </div>
 
         <div className="scroll-x flex items-center gap-2 pb-1">
-          <SlidersHorizontal size={15} className="text-slate-400 shrink-0" />
+          <SlidersHorizontal size={15} className="text-[var(--color-mute)] shrink-0" />
 
           <Select
             value={filters.status}
@@ -105,37 +105,29 @@ export default function FilterBar({ filters, setFilters, sortConfig, setSortConf
             options={DATE_OPTIONS}
           />
 
-          <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 shrink-0 mx-0.5" />
+          <div className="w-px h-6 bg-[var(--color-line)] shrink-0 mx-1" />
 
+          <ArrowUpDown size={15} className="text-[var(--color-mute)] shrink-0" />
           <Select
             value={sortConfig.key}
             onChange={(v) => setSortConfig((s) => ({ ...s, key: v }))}
             options={SORT_OPTIONS}
           />
-          <button
-            type="button"
-            onClick={toggleSortDir}
-            title={`Sort ${sortConfig.dir === 'asc' ? 'ascending' : 'descending'}`}
-            className="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-          >
-            <ArrowUpDown size={15} className={sortConfig.dir === 'asc' ? '' : 'rotate-180'} />
+          <button type="button" onClick={toggleSortDir} className="btn-ghost !h-9" title="Toggle sort direction">
+            {sortConfig.dir === 'asc' ? 'Asc' : 'Desc'}
           </button>
+
           {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="h-9 shrink-0 flex items-center gap-1.5 px-3 text-sm font-medium rounded-lg bg-rose-50 dark:bg-rose-900/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/40 border border-rose-200 dark:border-rose-800 transition-colors"
-            >
-              <X size={13} />
+            <button type="button" onClick={clearFilters} className="btn-ghost !h-9 !text-[var(--color-danger)]">
+              <X size={14} />
               Clear
             </button>
           )}
-        </div>
-      </div>
 
-      <div className="mt-2.5 text-xs text-slate-400 dark:text-slate-500">
-        Showing <span className="font-semibold text-slate-600 dark:text-slate-300">{resultCount}</span> assignment{resultCount !== 1 ? 's' : ''}
-        {hasActiveFilters && ' (filtered)'}
+          <span className="ml-auto text-xs text-[var(--color-mute)] tabular-nums whitespace-nowrap shrink-0">
+            {resultCount} result{resultCount !== 1 ? 's' : ''}
+          </span>
+        </div>
       </div>
     </div>
   )

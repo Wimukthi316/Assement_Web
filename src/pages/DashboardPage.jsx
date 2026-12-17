@@ -564,7 +564,7 @@ export default function DashboardPage() {
   const currentProfitPreview = calcSummary(currentAssignments).totalExpectedProfit
 
   return (
-    <div className="app-atmosphere min-h-screen text-slate-900 dark:text-slate-100">
+    <div className="app-shell">
       <Header
         assignments={assignments}
         currentCount={currentAssignments.length}
@@ -572,7 +572,7 @@ export default function DashboardPage() {
         disabled={loading || saving}
       />
 
-      <main className="max-w-screen-2xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5 overflow-x-hidden animate-fade">
+      <main className="max-w-screen-2xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 overflow-x-hidden anim-fade">
         {error && (
           <ErrorBanner
             message={error}
@@ -688,7 +688,7 @@ export default function DashboardPage() {
                   <button
                     onClick={() => setSeasonToRestore(selectedSeason)}
                     disabled={saving}
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
+                    className="btn-primary disabled:opacity-50"
                     title="Bring this closed season back to the current dashboard. Nothing is deleted."
                   >
                     <Undo2 size={16} />
@@ -701,7 +701,7 @@ export default function DashboardPage() {
                     <button
                       onClick={() => setShowSettledConfirm(true)}
                       disabled={saving || settlement.settled.length === 0}
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shadow-lg shadow-emerald-500/25"
+                      className="btn-primary !bg-[var(--color-signal)] !text-white dark:!text-zinc-950 disabled:opacity-50"
                       title="Move only completed + fully paid jobs to History. Unpaid/pending stay open."
                     >
                       <PackageCheck size={16} />
@@ -714,7 +714,7 @@ export default function DashboardPage() {
                     <button
                       onClick={() => setShowResetConfirm(true)}
                       disabled={saving || currentAssignments.length === 0}
-                      className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      className="btn-ghost disabled:opacity-50"
                       title="Move ALL current jobs to History (even unpaid) and start a fresh season. Restorable later."
                     >
                       <RotateCcw size={16} />
@@ -726,7 +726,7 @@ export default function DashboardPage() {
                 <button
                   onClick={openAddForm}
                   disabled={saving}
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-slate-950 disabled:opacity-60 disabled:cursor-not-allowed text-white transition-colors"
+                  className="btn-primary disabled:opacity-60"
                 >
                   <Plus size={16} />
                   <span className="hidden sm:inline">Add Assignment</span>

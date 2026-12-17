@@ -291,7 +291,7 @@ export default function ClientManager({
               onClick={() => setTab('clients')}
               className={`flex items-center justify-center gap-1.5 h-9 rounded-lg text-sm font-semibold transition-colors ${
                 !isModules
-                  ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-sm'
+                  ? 'bg-white dark:bg-slate-800 text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -304,7 +304,7 @@ export default function ClientManager({
               onClick={() => setTab('modules')}
               className={`flex items-center justify-center gap-1.5 h-9 rounded-lg text-sm font-semibold transition-colors ${
                 isModules
-                  ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-sm'
+                  ? 'bg-white dark:bg-slate-800 text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -323,12 +323,12 @@ export default function ClientManager({
               onChange={(e) => setName(e.target.value)}
               placeholder={isModules ? 'Add a module code…' : 'Add a client name…'}
               maxLength={120}
-              className="flex-1 h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500"
+              className="flex-1 h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100"
             />
             <button
               type="submit"
               disabled={!name.trim() || adding}
-              className="flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shrink-0"
+              className="flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-semibold bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-900 dark:bg-zinc-100 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shrink-0"
             >
               {adding ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Add
@@ -345,7 +345,7 @@ export default function ClientManager({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search…"
-                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
+                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
               />
             </div>
           </div>
@@ -362,7 +362,7 @@ export default function ClientManager({
                 }}
                 onChange={toggleSelectAllFiltered}
                 disabled={busy}
-                className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500/40"
+                className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-zinc-900 dark:text-zinc-100 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
               />
               {allFilteredSelected ? 'Deselect all' : 'Select all'}
               {q ? ' (shown)' : ''}
@@ -402,7 +402,7 @@ export default function ClientManager({
                   <li
                     key={c.id}
                     className={`flex items-center gap-2 py-2.5 ${
-                      isSelected ? 'bg-teal-50/60 dark:bg-teal-900/15 -mx-2 px-2 rounded-lg' : ''
+                      isSelected ? 'bg-zinc-100 dark:bg-zinc-800/60 dark:bg-teal-900/15 -mx-2 px-2 rounded-lg' : ''
                     }`}
                   >
                     {!isEditing && (
@@ -412,7 +412,7 @@ export default function ClientManager({
                         onChange={() => toggleSelect(c.id)}
                         disabled={busy}
                         aria-label={`Select ${c.name}`}
-                        className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500/40 shrink-0"
+                        className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-zinc-900 dark:text-zinc-100 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 shrink-0"
                       />
                     )}
                     <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center shrink-0 text-xs font-bold text-slate-500 dark:text-slate-300 uppercase">
@@ -427,7 +427,7 @@ export default function ClientManager({
                           onChange={(e) => setEditName(e.target.value)}
                           maxLength={120}
                           disabled={isSaving}
-                          className="flex-1 min-w-0 h-9 px-2.5 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-teal-300 dark:border-teal-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
+                          className="flex-1 min-w-0 h-9 px-2.5 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-teal-300 dark:border-zinc-900 dark:border-zinc-100 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                         />
                         <button
                           type="submit"
@@ -461,7 +461,7 @@ export default function ClientManager({
                           type="button"
                           onClick={() => startEdit(c)}
                           disabled={busy}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-teal-50 dark:hover:bg-teal-900/30 hover:text-teal-600 dark:hover:text-teal-400 transition-colors disabled:opacity-50"
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:text-zinc-100 dark:hover:text-zinc-300 transition-colors disabled:opacity-50"
                           title="Rename"
                         >
                           <Pencil size={14} />

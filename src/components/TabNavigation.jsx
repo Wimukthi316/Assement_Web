@@ -2,17 +2,15 @@ import { useEffect, useRef } from 'react'
 import { ListTodo, Flame, CheckCircle2, History } from 'lucide-react'
 
 const TABS = [
-  { id: 'active', label: 'Active Tasks', shortLabel: 'Active', icon: ListTodo },
-  { id: 'urgent', label: 'Urgent (Due in 3 Days)', shortLabel: 'Urgent', icon: Flame },
+  { id: 'active', label: 'Active', shortLabel: 'Active', icon: ListTodo },
+  { id: 'urgent', label: 'Urgent', shortLabel: 'Urgent', icon: Flame },
   { id: 'completed', label: 'Completed', shortLabel: 'Done', icon: CheckCircle2 },
   { id: 'history', label: 'History', shortLabel: 'History', icon: History },
 ]
 
 export default function TabNavigation({ activeTab, onTabChange, counts }) {
-  const scrollerRef = useRef(null)
   const tabRefs = useRef({})
 
-  // Keep the active tab visible when switching (esp. on mobile)
   useEffect(() => {
     const el = tabRefs.current[activeTab]
     if (el?.scrollIntoView) {
@@ -21,12 +19,11 @@ export default function TabNavigation({ activeTab, onTabChange, counts }) {
   }, [activeTab])
 
   return (
-    <div className="surface-panel rounded-2xl overflow-hidden">
+    <div className="border-b border-[var(--color-line)]">
       <div
-        ref={scrollerRef}
         role="tablist"
         aria-label="Assignment views"
-        className="scroll-x flex flex-nowrap gap-1 p-1.5"
+        className="scroll-x flex flex-nowrap gap-0"
       >
         {TABS.map(({ id, label, shortLabel, icon: Icon }) => {
           const isActive = activeTab === id
@@ -41,22 +38,20 @@ export default function TabNavigation({ activeTab, onTabChange, counts }) {
               role="tab"
               aria-selected={isActive}
               onClick={() => onTabChange(id)}
-              className={`flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 transition-all ${
+              className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold whitespace-nowrap shrink-0 border-b-2 -mb-px transition-colors ${
                 isActive
-                  ? id === 'history'
-                    ? 'bg-slate-800 dark:bg-slate-600 text-white'
-                    : 'bg-teal-700 dark:bg-teal-500 text-white dark:text-slate-950'
-                  : 'text-slate-600 dark:text-slate-300 hover:bg-teal-900/5 dark:hover:bg-teal-400/10'
+                  ? 'border-[var(--color-ink)] text-[var(--color-ink)]'
+                  : 'border-transparent text-[var(--color-mute)] hover:text-[var(--color-ink-soft)]'
               }`}
             >
-              <Icon size={15} className={isActive ? 'opacity-90' : 'text-slate-400'} />
+              <Icon size={15} className={isActive ? 'opacity-80' : 'opacity-50'} />
               <span className="sm:hidden">{shortLabel}</span>
               <span className="hidden sm:inline">{label}</span>
               <span
-                className={`ml-0.5 min-w-[1.25rem] px-1.5 py-0.5 rounded-md text-xs font-bold tabular-nums ${
+                className={`tabular-nums text-xs font-bold px-1.5 py-0.5 rounded ${
                   isActive
-                    ? 'bg-white/20 text-inherit'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
+                    ? 'bg-[color-mix(in_oklab,var(--color-ink)_8%,transparent)]'
+                    : 'bg-[color-mix(in_oklab,var(--color-mute)_12%,transparent)]'
                 }`}
               >
                 {count}

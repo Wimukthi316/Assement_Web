@@ -57,13 +57,13 @@ export default function SeasonPicker({
               }}
               className={`text-left rounded-2xl border p-4 transition-all cursor-pointer shrink-0 w-[min(100%,280px)] sm:w-[280px] ${
                 isSelected
-                  ? 'border-teal-500 bg-teal-50 dark:bg-teal-900/20 dark:border-teal-400 shadow-sm ring-1 ring-teal-500/30'
+                  ? 'border-teal-500 bg-zinc-100 dark:bg-zinc-800 dark:bg-zinc-800 dark:border-teal-400 shadow-sm ring-1 ring-teal-500/30'
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
               <div className="flex items-start justify-between gap-2 mb-2">
                 <div className="min-w-0">
-                  <p className={`text-sm font-bold ${isSelected ? 'text-teal-700 dark:text-teal-300' : 'text-slate-800 dark:text-slate-100'}`}>
+                  <p className={`text-sm font-bold ${isSelected ? 'text-zinc-900 dark:text-zinc-100 dark:text-zinc-200' : 'text-slate-800 dark:text-slate-100'}`}>
                     {season.label}
                   </p>
                   <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 flex items-center gap-1">
@@ -75,7 +75,7 @@ export default function SeasonPicker({
                   <span
                     className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                       isSelected
-                        ? 'bg-teal-600 text-white'
+                        ? 'bg-zinc-900 dark:bg-zinc-100 text-white'
                         : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
                     }`}
                   >
@@ -89,7 +89,7 @@ export default function SeasonPicker({
                       e.stopPropagation()
                       onRestoreSeason?.(season)
                     }}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-teal-600 hover:bg-teal-50 dark:hover:bg-teal-900/30 dark:hover:text-teal-400 disabled:opacity-50 transition-colors"
+                    className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-800 dark:hover:text-zinc-300 disabled:opacity-50 transition-colors"
                   >
                     <Undo2 size={14} />
                   </button>
@@ -128,7 +128,7 @@ export default function SeasonPicker({
                   e.stopPropagation()
                   onRestoreSeason?.(season)
                 }}
-                className="mt-3 w-full h-9 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/50 disabled:opacity-50 transition-colors"
+                className="mt-3 w-full h-9 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-teal-900/50 disabled:opacity-50 transition-colors"
               >
                 <Undo2 size={13} />
                 Restore to current

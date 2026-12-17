@@ -94,7 +94,7 @@ export default function SubcontractorSelect({
   // What the closed control displays
   const triggerLabel = isSelf ? (
     <span className="flex items-center gap-2 min-w-0">
-      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 text-[11px] font-bold shrink-0">
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 dark:bg-teal-900/40 text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 text-[11px] font-bold shrink-0">
         <UserCheck size={11} /> ME
       </span>
       <span className="truncate text-slate-800 dark:text-slate-100">{selfName}</span>
@@ -118,7 +118,7 @@ export default function SubcontractorSelect({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500"
+        className="w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100"
       >
         <span className="min-w-0 flex-1 text-left">{triggerLabel}</span>
         <ChevronDown
@@ -151,15 +151,15 @@ export default function SubcontractorSelect({
                   }
                 }}
                 placeholder="Search or type a new name…"
-                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
+                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
               />
             </div>
           </div>
 
           <div className="max-h-64 overflow-y-auto overscroll-contain py-1">
             {/* ME — pinned self option */}
-            <button type="button" onClick={pickSelf} className={`${rowBase} hover:bg-teal-50 dark:hover:bg-teal-900/20`}>
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 text-[11px] font-bold shrink-0">
+            <button type="button" onClick={pickSelf} className={`${rowBase} hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-800`}>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 dark:bg-teal-900/40 text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 text-[11px] font-bold shrink-0">
                 <UserCheck size={11} /> ME
               </span>
               <span className="truncate flex-1 text-slate-800 dark:text-slate-100">{selfName}</span>
@@ -202,7 +202,7 @@ export default function SubcontractorSelect({
                 type="button"
                 onClick={handleAdd}
                 disabled={creating}
-                className={`${rowBase} text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 font-medium disabled:opacity-60`}
+                className={`${rowBase} text-zinc-900 dark:text-zinc-100 dark:text-zinc-300 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-800 font-medium disabled:opacity-60`}
               >
                 {creating ? (
                   <Loader2 size={14} className="animate-spin shrink-0" />

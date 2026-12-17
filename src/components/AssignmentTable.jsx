@@ -152,7 +152,7 @@ function PaidBadge({
                     // Selecting a date stamps the current time (still editable).
                     if (next) setPayTime(toTimeInputValue())
                   }}
-                  className="w-full h-8 px-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
+                  className="w-full h-8 px-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                 />
               </div>
               <div>
@@ -163,7 +163,7 @@ function PaidBadge({
                   type="time"
                   value={payTime}
                   onChange={(e) => setPayTime(e.target.value)}
-                  className="w-full h-8 px-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
+                  className="w-full h-8 px-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                 />
                 <p className="text-[10px] text-slate-400 mt-1">Auto-filled · editable</p>
               </div>
@@ -347,12 +347,12 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
 
         <td className="px-4 py-3 min-w-[150px]">
           <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{a.clientName || '—'}</p>
-          <p className="text-xs text-teal-600 dark:text-teal-400 font-mono font-medium">{a.moduleCode || '—'}</p>
+          <p className="text-xs text-zinc-900 dark:text-zinc-100 dark:text-zinc-300 font-mono font-medium">{a.moduleCode || '—'}</p>
           {a.assignmentNumber?.trim() && (
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{a.assignmentNumber}</p>
           )}
           {isSelfAssigned ? (
-            <p className="text-xs text-teal-500/80 dark:text-teal-400/70 mt-0.5 font-medium">Self / ME</p>
+            <p className="text-xs text-teal-500/80 dark:text-zinc-300/70 mt-0.5 font-medium">Self / ME</p>
           ) : hasNoSubName ? (
             <p className="text-xs text-slate-400 mt-0.5 italic">Unassigned</p>
           ) : null}
@@ -418,7 +418,7 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
           {isSelfAssigned ? (
             <>
               <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">—</p>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300 mt-1">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 dark:bg-zinc-800 dark:text-zinc-200 mt-1">
                 Self · no payout
               </span>
             </>
@@ -466,7 +466,7 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => onEdit(a)}
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-teal-50 dark:hover:bg-teal-900/30 hover:text-teal-600 dark:hover:text-teal-400 transition-colors"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:text-zinc-100 dark:hover:text-zinc-300 transition-colors"
               title="Edit"
             >
               <Pencil size={14} />
@@ -516,7 +516,7 @@ export default function AssignmentTable({
   }
 
   return (
-    <div className="surface-panel rounded-2xl overflow-hidden">
+    <div className="panel rounded-2xl overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>

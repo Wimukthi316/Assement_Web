@@ -7,7 +7,7 @@ export default function PublicRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="app-atmosphere min-h-screen">
+      <div className="app-shell min-h-screen">
         <LoadingState message="Checking authentication..." />
       </div>
     )

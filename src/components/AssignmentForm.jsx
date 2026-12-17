@@ -106,7 +106,7 @@ function PaymentStatusControl({ value, onChange, paidTone = 'emerald' }) {
 }
 
 const inputClass =
-  'w-full h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500'
+  'w-full h-10 px-3 text-sm rounded-lg bg-[var(--color-bg)] border border-[var(--color-line-strong)] text-[var(--color-ink)] placeholder-[var(--color-mute)] focus:outline-none focus:border-[var(--color-ink)]'
 
 export default function AssignmentForm({
   assignment,
@@ -448,15 +448,15 @@ export default function AssignmentForm({
                 </Field>
 
                 {form.subcontractorIsSelf ? (
-                  <div className="flex items-center gap-3 p-3 rounded-xl bg-teal-50 dark:bg-teal-900/20 border border-teal-100 dark:border-teal-800/50">
-                    <div className="w-9 h-9 rounded-lg bg-teal-100 dark:bg-teal-900/40 flex items-center justify-center shrink-0">
-                      <UserCheck size={18} className="text-teal-600 dark:text-teal-400" />
+                  <div className="flex items-center gap-3 p-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 dark:bg-zinc-800 border border-teal-100 dark:border-zinc-700/50">
+                    <div className="w-9 h-9 rounded-lg bg-zinc-100 dark:bg-zinc-800 dark:bg-teal-900/40 flex items-center justify-center shrink-0">
+                      <UserCheck size={18} className="text-zinc-900 dark:text-zinc-100 dark:text-zinc-300" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-teal-800 dark:text-teal-200">
+                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 dark:text-teal-200">
                         Self-assigned
                       </p>
-                      <p className="text-xs text-teal-600/80 dark:text-teal-300/70">
+                      <p className="text-xs text-zinc-900 dark:text-zinc-100/80 dark:text-zinc-200/70">
                         No payout — you keep 100% of the profit.
                       </p>
                     </div>
@@ -599,7 +599,7 @@ export default function AssignmentForm({
             <button
               type="submit"
               disabled={isBusy}
-              className="flex-1 h-11 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 disabled:opacity-60 disabled:cursor-not-allowed text-white transition-colors shadow-lg shadow-teal-700/15 flex items-center justify-center gap-2"
+              className="flex-1 h-11 rounded-xl text-sm font-semibold bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-900 dark:bg-zinc-100 disabled:opacity-60 disabled:cursor-not-allowed text-white transition-colors shadow-lg shadow-teal-700/15 flex items-center justify-center gap-2"
             >
               {isEdit ? <Save size={16} /> : <Plus size={16} />}
               {isBusy ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Assignment'}

@@ -1,5 +1,5 @@
-import { Download, Upload, FileJson, FileText, BookOpen, LogOut, User, BarChart3, Layers } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Download, Upload, FileJson, FileText, LogOut, User, BarChart3, Layers, LayoutDashboard } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
 import { exportJSON, exportCSV } from '../utils/helpers.js'
 import { useState, useRef } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -12,6 +12,7 @@ export default function Header({
   disabled = false,
 }) {
   const { user, logout } = useAuth()
+  const location = useLocation()
   const [showExportMenu, setShowExportMenu] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const fileInputRef = useRef(null)
@@ -23,11 +24,8 @@ export default function Header({
     reader.onload = (ev) => {
       try {
         const data = JSON.parse(ev.target.result)
-        if (Array.isArray(data)) {
-          onImport(data)
-        } else {
-          alert('Invalid file format. Expected a JSON array.')
-        }
+        if (Array.isArray(data)) onImport(data)
+        else alert('Invalid file format. Expected a JSON array.')
       } catch {
         alert('Failed to parse JSON file.')
       }
@@ -45,26 +43,47 @@ export default function Header({
     }
   }
 
+  const navLink = (to, label, Icon) => {
+    const active = location.pathname === to
+    return (
+      <Link
+        to={to}
+        className={`flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold border-b-2 -mb-px transition-colors ${
+          active
+            ? 'border-[var(--color-ink)] text-[var(--color-ink)]'
+            : 'border-transparent text-[var(--color-mute)] hover:text-[var(--color-ink)]'
+        }`}
+      >
+        <Icon size={14} />
+        <span className="hidden sm:inline">{label}</span>
+      </Link>
+    )
+  }
+
   return (
-    <header className="sticky top-0 z-40 border-b border-teal-900/10 dark:border-teal-400/10 bg-white/75 dark:bg-[#0d1618]/80 backdrop-blur-md">
-      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 sm:h-16 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0 shrink-0">
-          <div className="w-9 h-9 rounded-lg bg-teal-700 dark:bg-teal-500 flex items-center justify-center shrink-0 text-white dark:text-slate-950">
-            <BookOpen size={18} />
-          </div>
-          <div className="min-w-0">
-            <h1 className="brand-mark text-lg text-slate-900 dark:text-white leading-none truncate">
-              AssignTrack
-            </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-none mt-0.5 tracking-wide">
-              {currentCount != null
-                ? `${currentCount} open · ${assignments.length} total`
-                : `${assignments.length} record${assignments.length !== 1 ? 's' : ''}`}
-            </p>
-          </div>
+    <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-bg)_86%,transparent)] backdrop-blur-md">
+      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-6 min-w-0">
+          <Link to="/" className="flex items-baseline gap-2 min-w-0 shrink-0">
+            <span className="brand-word text-2xl text-[var(--color-ink)] truncate">AssignTrack</span>
+            <span className="hidden md:inline text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--color-mute)]">
+              Desk
+            </span>
+          </Link>
+          <nav className="hidden sm:flex items-center gap-1 border-b border-transparent h-14 sm:h-16">
+            {navLink('/', 'Board', LayoutDashboard)}
+            {navLink('/modules', 'Modules', Layers)}
+            {navLink('/analytics', 'Analytics', BarChart3)}
+          </nav>
         </div>
 
-        <div className="scroll-x flex items-center gap-2 min-w-0 pb-0.5">
+        <div className="scroll-x flex items-center gap-1.5 min-w-0">
+          <p className="hidden lg:block text-xs text-[var(--color-mute)] mr-2 tabular-nums whitespace-nowrap">
+            {currentCount != null
+              ? `${currentCount} open · ${assignments.length} total`
+              : `${assignments.length} records`}
+          </p>
+
           <input
             ref={fileInputRef}
             type="file"
@@ -72,83 +91,79 @@ export default function Header({
             className="hidden"
             onChange={handleImport}
           />
-          <Link
-            to="/modules"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 border border-teal-200 dark:border-teal-800 transition-colors"
-            title="Cluster by module — see which clients share a module"
-          >
-            <Layers size={15} />
-            <span className="hidden sm:inline">Modules</span>
-          </Link>
-          <Link
-            to="/analytics"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 border border-teal-200 dark:border-teal-800 transition-colors"
-            title="View analytics"
-          >
-            <BarChart3 size={15} />
-            <span className="hidden sm:inline">Analytics</span>
-          </Link>
+
+          <div className="sm:hidden flex items-center gap-1">
+            {navLink('/modules', 'Modules', Layers)}
+            {navLink('/analytics', 'Analytics', BarChart3)}
+          </div>
+
           <button
+            type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+            className="btn-ghost"
             title="Import JSON"
           >
-            <Upload size={15} />
-            <span className="hidden sm:inline">Import</span>
+            <Upload size={14} />
+            <span className="hidden md:inline">Import</span>
           </button>
 
           <div className="relative">
             <button
+              type="button"
               onClick={() => setShowExportMenu((v) => !v)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors"
+              className="btn-ghost"
             >
-              <Download size={15} />
-              <span className="hidden sm:inline">Export</span>
+              <Download size={14} />
+              <span className="hidden md:inline">Export</span>
             </button>
             {showExportMenu && (
               <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setShowExportMenu(false)}
-                />
-                <div className="absolute right-0 top-full mt-1.5 z-20 w-44 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden">
+                <div className="fixed inset-0 z-10" onClick={() => setShowExportMenu(false)} />
+                <div className="absolute right-0 top-full mt-1.5 z-20 w-48 panel rounded-xl overflow-hidden shadow-lg shadow-black/10">
                   <button
-                    onClick={() => { exportJSON(assignments); setShowExportMenu(false) }}
-                    className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                    type="button"
+                    onClick={() => {
+                      exportJSON(assignments)
+                      setShowExportMenu(false)
+                    }}
+                    className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[var(--color-ink)] hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)]"
                   >
-                    <FileJson size={15} className="text-teal-500" />
-                    Export as JSON
-                    <span className="ml-auto text-[10px] text-slate-400">all seasons</span>
+                    <FileJson size={15} className="text-[var(--color-info)]" />
+                    JSON
+                    <span className="ml-auto text-[10px] text-[var(--color-mute)]">all</span>
                   </button>
                   <button
-                    onClick={() => { exportCSV(assignments); setShowExportMenu(false) }}
-                    className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+                    type="button"
+                    onClick={() => {
+                      exportCSV(assignments)
+                      setShowExportMenu(false)
+                    }}
+                    className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-[var(--color-ink)] hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)]"
                   >
-                    <FileText size={15} className="text-emerald-500" />
-                    Export as CSV
-                    <span className="ml-auto text-[10px] text-slate-400">all seasons</span>
+                    <FileText size={15} className="text-[var(--color-signal)]" />
+                    CSV
+                    <span className="ml-auto text-[10px] text-[var(--color-mute)]">all</span>
                   </button>
                 </div>
               </>
             )}
           </div>
 
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 max-w-[200px]">
-            <User size={14} className="text-slate-400 shrink-0" />
-            <span className="text-xs text-slate-600 dark:text-slate-300 truncate">
-              {user?.displayName || user?.email || 'Signed in'}
-            </span>
+          <div className="hidden xl:flex items-center gap-2 px-2.5 py-1.5 max-w-[180px] text-xs text-[var(--color-mute)]">
+            <User size={13} className="shrink-0" />
+            <span className="truncate">{user?.displayName || user?.email || 'Signed in'}</span>
           </div>
 
           <button
+            type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 border border-rose-200 dark:border-rose-800 disabled:opacity-60 transition-colors"
+            className="btn-ghost !text-[var(--color-danger)] !border-[color-mix(in_oklab,var(--color-danger)_35%,var(--color-line))]"
             title="Sign out"
           >
-            <LogOut size={15} />
-            <span className="hidden sm:inline">{loggingOut ? 'Signing out...' : 'Logout'}</span>
+            <LogOut size={14} />
+            <span className="hidden md:inline">{loggingOut ? '…' : 'Logout'}</span>
           </button>
 
           <ThemeToggle />

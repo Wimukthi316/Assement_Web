@@ -12,12 +12,12 @@ export default function ConfirmDialog({
 }) {
   const confirmStyles =
     confirmVariant === 'primary'
-      ? 'bg-teal-600 hover:bg-teal-700 shadow-teal-700/15'
+      ? 'bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-900 dark:bg-zinc-100 shadow-teal-700/15'
       : 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/25'
 
   const iconStyles =
     confirmVariant === 'primary'
-      ? 'bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400'
+      ? 'bg-zinc-100 dark:bg-zinc-800 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 dark:text-zinc-300'
       : 'bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400'
 
   return (

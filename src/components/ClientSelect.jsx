@@ -112,7 +112,7 @@ export default function ClientSelect({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-700/50 border text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500 ${
+        className={`w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-700/50 border text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100 ${
           hasError
             ? 'border-rose-400 focus:ring-rose-500/50'
             : 'border-slate-200 dark:border-slate-600'
@@ -148,7 +148,7 @@ export default function ClientSelect({
                   }
                 }}
                 placeholder={labels.search}
-                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
+                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
               />
             </div>
           </div>
@@ -181,7 +181,7 @@ export default function ClientSelect({
                 type="button"
                 onClick={handleAdd}
                 disabled={creating}
-                className={`${rowBase} text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 font-medium disabled:opacity-60`}
+                className={`${rowBase} text-zinc-900 dark:text-zinc-100 dark:text-zinc-300 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-800 font-medium disabled:opacity-60`}
               >
                 {creating ? (
                   <Loader2 size={14} className="animate-spin shrink-0" />
