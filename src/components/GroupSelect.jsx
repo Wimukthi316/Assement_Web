@@ -3,7 +3,7 @@ import { ChevronDown, Search, UsersRound, Plus, Check, X, Loader2 } from 'lucide
 
 /**
  * Optional Group ID picker (Mel-19 style). Selecting a saved group returns the full record
- * so the form can fill module code + member clients.
+ * so Add Assignment can fill members, billing client, module, and assignment number.
  */
 export default function GroupSelect({
   value = '',
@@ -74,8 +74,22 @@ export default function GroupSelect({
     if (!name || creating) return
     setCreating(true)
     try {
-      const created = await onCreate?.({ name, moduleCode: '', members: [] })
-      pick(created || { name, moduleCode: '', members: [] })
+      const created = await onCreate?.({
+        name,
+        moduleCode: '',
+        members: [],
+        billingClient: '',
+        assignmentNumber: '',
+      })
+      pick(
+        created || {
+          name,
+          moduleCode: '',
+          members: [],
+          billingClient: '',
+          assignmentNumber: '',
+        }
+      )
     } catch {
       // Parent surfaces the error
     } finally {
@@ -149,7 +163,10 @@ export default function GroupSelect({
                         {g.name}
                       </span>
                       <span className="text-[11px] text-[var(--color-mute)] block mt-0.5 break-words whitespace-normal">
-                        {g.moduleCode ? `Module ${g.moduleCode}` : 'No module yet'}
+                        {g.billingClient ? `Bill ${g.billingClient}` : 'No billing client'}
+                        {' · '}
+                        {g.moduleCode ? g.moduleCode : 'No module'}
+                        {g.assignmentNumber ? ` · ${g.assignmentNumber}` : ''}
                         {' · '}
                         {(g.members || []).length} member
                         {(g.members || []).length !== 1 ? 's' : ''}
@@ -163,7 +180,7 @@ export default function GroupSelect({
 
             {filtered.length === 0 && !canAdd && (
               <li className="px-3 py-4 text-xs text-center text-[var(--color-mute)]">
-                No saved groups yet. Type a Group ID to add one.
+                No saved groups yet. Add templates in Groups, or type a new Group ID here.
               </li>
             )}
 

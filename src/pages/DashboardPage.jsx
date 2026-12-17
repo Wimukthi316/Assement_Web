@@ -246,30 +246,54 @@ export default function DashboardPage() {
     setModules((prev) => prev.filter((m) => m.id !== id))
   }, [])
 
-  const handleCreateGroup = useCallback(async ({ name, moduleCode = '', members = [] }) => {
-    const created = await createGroup({ name, moduleCode, members })
-    setGroups((prev) => {
-      if (prev.some((g) => g.id === created.id)) {
-        return prev.map((g) => (g.id === created.id ? { ...g, ...created } : g))
-      }
-      return [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
-    })
-    return created
-  }, [])
+  const handleCreateGroup = useCallback(
+    async ({
+      name,
+      moduleCode = '',
+      members = [],
+      billingClient = '',
+      assignmentNumber = '',
+    }) => {
+      const created = await createGroup({
+        name,
+        moduleCode,
+        members,
+        billingClient,
+        assignmentNumber,
+      })
+      setGroups((prev) => {
+        if (prev.some((g) => g.id === created.id)) {
+          return prev.map((g) => (g.id === created.id ? { ...g, ...created } : g))
+        }
+        return [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
+      })
+      return created
+    },
+    []
+  )
 
-  const handleUpdateGroup = useCallback(async (id, { name, moduleCode, members }) => {
-    const updated = await updateGroup(id, { name, moduleCode, members })
-    const { assignmentsUpdated = 0, ...record } = updated
-    setGroups((prev) =>
-      [...prev.map((g) => (g.id === id ? { ...g, ...record } : g))].sort((a, b) =>
-        a.name.localeCompare(b.name)
+  const handleUpdateGroup = useCallback(
+    async (id, { name, moduleCode, members, billingClient, assignmentNumber }) => {
+      const updated = await updateGroup(id, {
+        name,
+        moduleCode,
+        members,
+        billingClient,
+        assignmentNumber,
+      })
+      const { assignmentsUpdated = 0, ...record } = updated
+      setGroups((prev) =>
+        [...prev.map((g) => (g.id === id ? { ...g, ...record } : g))].sort((a, b) =>
+          a.name.localeCompare(b.name)
+        )
       )
-    )
-    if (assignmentsUpdated > 0) {
-      await loadAssignments()
-    }
-    return updated
-  }, [loadAssignments])
+      if (assignmentsUpdated > 0) {
+        await loadAssignments()
+      }
+      return updated
+    },
+    [loadAssignments]
+  )
 
   useEffect(() => {
     if (!user) return
@@ -464,6 +488,39 @@ export default function DashboardPage() {
       )
     } catch (err) {
       setError(err.message || 'Failed to update payment status')
+    } finally {
+      setTogglingId(null)
+    }
+  }
+
+  async function handleStatusChange(assignment, nextStatus) {
+    if (!assignment?.id || togglingId) return
+    if (!['Pending', 'In Progress', 'Completed'].includes(nextStatus)) return
+    if (assignment.assignmentStatus === nextStatus) return
+
+    setTogglingId(assignment.id)
+    setError(null)
+    try {
+      const saved = await updateAssignment({
+        id: assignment.id,
+        assignmentStatus: nextStatus,
+      })
+      setAssignments((prev) =>
+        prev.map((a) =>
+          a.id === saved.id
+            ? {
+                ...a,
+                ...saved,
+                isArchived: saved.isArchived ?? a.isArchived,
+                archivedAt:
+                  saved.archivedAt !== undefined ? saved.archivedAt : a.archivedAt,
+                seasonId: saved.seasonId !== undefined ? saved.seasonId : a.seasonId,
+              }
+            : a
+        )
+      )
+    } catch (err) {
+      setError(err.message || 'Failed to update status')
     } finally {
       setTogglingId(null)
     }
@@ -801,7 +858,7 @@ export default function DashboardPage() {
                   </>
                 )}
                 <button
-                  onClick={openAddForm}
+                  onClick={() => openAddForm()}
                   disabled={saving}
                   className="btn-primary disabled:opacity-60"
                 >
@@ -833,6 +890,7 @@ export default function DashboardPage() {
               onEdit={handleEdit}
               onDelete={handleDeleteRequest}
               onTogglePayment={handleTogglePayment}
+              onStatusChange={handleStatusChange}
               togglingId={togglingId}
             />
 
@@ -847,6 +905,7 @@ export default function DashboardPage() {
 
       {showForm && (
         <AssignmentForm
+          key={editingAssignment?.id || 'new'}
           assignment={editingAssignment}
           onSave={handleSave}
           onClose={closeForm}

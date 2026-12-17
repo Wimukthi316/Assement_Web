@@ -13,7 +13,8 @@ import {
   toTimeInputValue,
   combineLocalDateTime,
 } from '../utils/helpers.js'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 function StatusBadge({ status }) {
   const map = {
@@ -35,9 +36,39 @@ function StatusBadge({ status }) {
   )
 }
 
+const STATUS_OPTIONS = ['Pending', 'In Progress', 'Completed']
+
+/** Inline status change — no need to open the full edit form. */
+function StatusQuickSelect({ status, onChange, disabled = false }) {
+  const map = {
+    Pending: 'border-amber-300/80 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+    'In Progress': 'border-blue-300/80 bg-blue-50 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
+    Completed: 'border-emerald-300/80 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
+  }
+  return (
+    <select
+      value={status || 'Pending'}
+      disabled={disabled}
+      aria-label="Change status"
+      title="Change status"
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => onChange?.(e.target.value)}
+      className={`h-8 max-w-[9.5rem] pl-2 pr-7 text-xs font-semibold rounded-lg border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[color-mix(in_oklab,var(--color-ink)_14%,transparent)] disabled:opacity-50 disabled:cursor-not-allowed ${
+        map[status] || 'border-[var(--color-line)] bg-[var(--color-bg)] text-[var(--color-ink)]'
+      }`}
+    >
+      {STATUS_OPTIONS.map((s) => (
+        <option key={s} value={s}>
+          {s}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 /**
  * Paid/Unpaid badge with confirm popover.
- * For subcontractor → Paid, also capture payment date + editable time.
+ * Popover portals to document.body so table overflow:hidden cannot clip it.
  */
 function PaidBadge({
   paid,
@@ -50,11 +81,34 @@ function PaidBadge({
   const [open, setOpen] = useState(false)
   const [payDate, setPayDate] = useState('')
   const [payTime, setPayTime] = useState('')
-  const wrapRef = useRef(null)
+  const [coords, setCoords] = useState({ top: 0, left: 0, placeAbove: false })
+  const btnRef = useRef(null)
+  const popRef = useRef(null)
   const nextPaid = !paid
   const nextLabel = nextPaid ? 'Paid' : 'Unpaid'
   const kindLabel = kind === 'sub' ? 'subcontractor' : 'client'
   const needsPaidAt = kind === 'sub' && nextPaid
+  const popWidth = needsPaidAt ? 224 : 192
+
+  function updatePosition() {
+    const btn = btnRef.current
+    if (!btn) return
+    const rect = btn.getBoundingClientRect()
+    const gap = 8
+    const estimatedH = needsPaidAt ? 220 : 110
+    const spaceBelow = window.innerHeight - rect.bottom
+    const placeAbove = spaceBelow < estimatedH + gap && rect.top > spaceBelow
+    let left = rect.left
+    left = Math.min(left, window.innerWidth - popWidth - 12)
+    left = Math.max(12, left)
+    const top = placeAbove ? rect.top - gap : rect.bottom + gap
+    setCoords({ top, left, placeAbove })
+  }
+
+  useLayoutEffect(() => {
+    if (!open) return
+    updatePosition()
+  }, [open, needsPaidAt])
 
   useEffect(() => {
     if (!open) return
@@ -64,16 +118,25 @@ function PaidBadge({
       setPayTime(toTimeInputValue(isNaN(base) ? new Date() : base))
     }
     function onDoc(e) {
-      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false)
+      const t = e.target
+      if (btnRef.current?.contains(t) || popRef.current?.contains(t)) return
+      setOpen(false)
     }
     function onKey(e) {
       if (e.key === 'Escape') setOpen(false)
     }
+    function onReposition() {
+      updatePosition()
+    }
     document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)
+    window.addEventListener('resize', onReposition)
+    window.addEventListener('scroll', onReposition, true)
     return () => {
       document.removeEventListener('mousedown', onDoc)
       document.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', onReposition)
+      window.removeEventListener('scroll', onReposition, true)
     }
   }, [open, needsPaidAt, paidAt])
 
@@ -104,34 +167,31 @@ function PaidBadge({
     onToggle(kind === 'sub' ? { paidAt: null } : undefined)
   }
 
-  return (
-    <div ref={wrapRef} className="relative inline-block mt-1">
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation()
-          if (!disabled) setOpen((v) => !v)
-        }}
-        disabled={disabled}
-        title={`Change ${kindLabel} payment status`}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        className={`${classes} hover:ring-2 hover:ring-offset-1 hover:ring-slate-300 dark:hover:ring-slate-600 dark:hover:ring-offset-slate-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer`}
-      >
-        {paid ? '✓' : '✗'} {label}
-      </button>
-
-      {open && (
+  const popover = open
+    ? createPortal(
         <div
+          ref={popRef}
           role="dialog"
           onClick={(e) => e.stopPropagation()}
-          className={`absolute z-30 left-0 top-full mt-1.5 rounded-xl bg-[var(--color-bg-elevated)] border border-slate-200 dark:border-slate-700 shadow-xl p-2.5 ${
-            needsPaidAt ? 'w-56' : 'w-48'
-          }`}
+          style={{
+            position: 'fixed',
+            top: coords.top,
+            left: coords.left,
+            width: popWidth,
+            transform: coords.placeAbove ? 'translateY(-100%)' : undefined,
+            zIndex: 80,
+          }}
+          className="rounded-xl bg-[var(--color-bg-elevated)] border border-[var(--color-line-strong)] shadow-2xl shadow-black/30 ring-1 ring-black/5 dark:ring-white/10 p-2.5"
         >
           <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1 mb-2 leading-snug">
             Mark this {kindLabel} as{' '}
-            <span className={`font-bold ${nextPaid ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+            <span
+              className={`font-bold ${
+                nextPaid
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-amber-600 dark:text-amber-400'
+              }`}
+            >
               {nextLabel}
             </span>
             ?
@@ -149,10 +209,9 @@ function PaidBadge({
                   onChange={(e) => {
                     const next = e.target.value
                     setPayDate(next)
-                    // Selecting a date stamps the current time (still editable).
                     if (next) setPayTime(toTimeInputValue())
                   }}
-                  className="w-full h-8 px-2 text-xs rounded-lg bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                  className="w-full h-8 px-2 text-xs rounded-lg bg-[var(--color-bg)] border border-[var(--color-line-strong)] text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                 />
               </div>
               <div>
@@ -163,7 +222,7 @@ function PaidBadge({
                   type="time"
                   value={payTime}
                   onChange={(e) => setPayTime(e.target.value)}
-                  className="w-full h-8 px-2 text-xs rounded-lg bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                  className="w-full h-8 px-2 text-xs rounded-lg bg-[var(--color-bg)] border border-[var(--color-line-strong)] text-[var(--color-ink)] focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                 />
                 <p className="text-[10px] text-slate-400 mt-1">Auto-filled · editable</p>
               </div>
@@ -174,7 +233,7 @@ function PaidBadge({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="flex-1 h-8 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+              className="flex-1 h-8 rounded-lg text-xs font-medium bg-[var(--color-bg)] border border-[var(--color-line)] text-[var(--color-ink-soft)] hover:bg-[color-mix(in_oklab,var(--color-ink)_5%,transparent)] transition-colors"
             >
               Cancel
             </button>
@@ -191,8 +250,29 @@ function PaidBadge({
               Confirm
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      )
+    : null
+
+  return (
+    <div className="inline-block mt-1">
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          if (!disabled) setOpen((v) => !v)
+        }}
+        disabled={disabled}
+        title={`Change ${kindLabel} payment status`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={`${classes} hover:ring-2 hover:ring-offset-1 hover:ring-slate-300 dark:hover:ring-slate-600 dark:hover:ring-offset-slate-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer`}
+      >
+        {paid ? '✓' : '✗'} {label}
+      </button>
+      {popover}
     </div>
   )
 }
@@ -296,7 +376,7 @@ function RowExpandedDetails({ a }) {
   )
 }
 
-function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightUrgent }) {
+function TableRow({ a, onEdit, onDelete, onTogglePayment, onStatusChange, togglingId, highlightUrgent }) {
   const [expanded, setExpanded] = useState(false)
   const overdue = highlightUrgent && isOverdue(a.dueDate, a.assignmentStatus)
   const completed = highlightUrgent && a.assignmentStatus === 'Completed'
@@ -378,8 +458,18 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
           />
         </td>
 
-        <td className="px-4 py-3">
-          <StatusBadge status={a.assignmentStatus} />
+        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+          {onStatusChange ? (
+            <StatusQuickSelect
+              status={a.assignmentStatus}
+              disabled={isToggling}
+              onChange={(next) => {
+                if (next !== a.assignmentStatus) onStatusChange(a, next)
+              }}
+            />
+          ) : (
+            <StatusBadge status={a.assignmentStatus} />
+          )}
           {highlightUrgent && overdue && (
             <div className="mt-1">
               <AlertTriangle size={11} className="inline text-rose-500 mr-0.5" />
@@ -510,6 +600,7 @@ export default function AssignmentTable({
   onEdit,
   onDelete,
   onTogglePayment,
+  onStatusChange,
   togglingId = null,
   activeTab = 'active',
 }) {
@@ -565,6 +656,7 @@ export default function AssignmentTable({
                 onEdit={onEdit}
                 onDelete={onDelete}
                 onTogglePayment={onTogglePayment}
+                onStatusChange={onStatusChange}
                 togglingId={togglingId}
                 highlightUrgent={highlightUrgent}
               />

@@ -17,6 +17,9 @@ const PAYMENT_OPTIONS = [
 const ASSIGNMENT_OPTIONS = [
   { value: 'all', label: 'All Assignments' },
   { value: 'unassigned', label: 'Unassigned' },
+  { value: 'self', label: 'Self / ME' },
+  { value: 'group', label: 'Group jobs' },
+  { value: 'solo', label: 'Solo jobs' },
 ]
 
 const DATE_OPTIONS = [
@@ -74,7 +77,7 @@ export default function FilterBar({ filters, setFilters, sortConfig, setSortConf
           />
           <input
             type="text"
-            placeholder="Search client, module, sub…"
+            placeholder="Search client, module, group, members, notes…"
             value={filters.search}
             onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
             className="field !pl-9 !h-9"

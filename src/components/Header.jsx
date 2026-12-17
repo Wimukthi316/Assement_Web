@@ -1,4 +1,4 @@
-import { Download, Upload, FileJson, FileText, LogOut, User, BarChart3, Layers, LayoutDashboard, Users } from 'lucide-react'
+import { Download, Upload, FileJson, FileText, LogOut, User, BarChart3, Layers, LayoutDashboard, Users, UsersRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { exportJSON, exportCSV } from '../utils/helpers.js'
 import { useState, useRef } from 'react'
@@ -74,6 +74,7 @@ export default function Header({
             {navLink('/', 'Board', LayoutDashboard)}
             {navLink('/modules', 'Modules', Layers)}
             {navLink('/clients', 'Clients', Users)}
+            {navLink('/groups', 'Groups', UsersRound)}
             {navLink('/analytics', 'Analytics', BarChart3)}
           </nav>
         </div>
@@ -96,6 +97,7 @@ export default function Header({
           <div className="sm:hidden flex items-center gap-1">
             {navLink('/modules', 'Modules', Layers)}
             {navLink('/clients', 'Clients', Users)}
+            {navLink('/groups', 'Groups', UsersRound)}
             {navLink('/analytics', 'Analytics', BarChart3)}
           </div>
 

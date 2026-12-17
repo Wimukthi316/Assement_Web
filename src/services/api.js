@@ -189,17 +189,41 @@ export async function fetchGroups() {
   return request('/clients?type=group')
 }
 
-export async function createGroup({ name, moduleCode = '', members = [] }) {
+export async function createGroup({
+  name,
+  moduleCode = '',
+  members = [],
+  billingClient = '',
+  assignmentNumber = '',
+}) {
   return request('/clients?type=group', {
     method: 'POST',
-    body: JSON.stringify({ name, moduleCode, members, type: 'group' }),
+    body: JSON.stringify({
+      name,
+      moduleCode,
+      members,
+      billingClient,
+      assignmentNumber,
+      type: 'group',
+    }),
   })
 }
 
-export async function updateGroup(id, { name, moduleCode, members }) {
+export async function updateGroup(
+  id,
+  { name, moduleCode, members, billingClient, assignmentNumber }
+) {
   return request('/clients?type=group', {
     method: 'PUT',
-    body: JSON.stringify({ id, name, moduleCode, members, type: 'group' }),
+    body: JSON.stringify({
+      id,
+      name,
+      moduleCode,
+      members,
+      billingClient,
+      assignmentNumber,
+      type: 'group',
+    }),
   })
 }
 

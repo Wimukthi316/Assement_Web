@@ -446,7 +446,15 @@ export function applyFilters(assignments, filters, sortConfig, activeTab = 'acti
   }
 
   if (filters.assignment === 'unassigned') {
-    result = result.filter((a) => !a.subcontractorName?.trim())
+    result = result.filter(
+      (a) => a.subcontractorIsSelf !== true && !(a.subcontractorName || '').trim()
+    )
+  } else if (filters.assignment === 'group') {
+    result = result.filter((a) => a.isGroupAssignment === true)
+  } else if (filters.assignment === 'solo') {
+    result = result.filter((a) => a.isGroupAssignment !== true)
+  } else if (filters.assignment === 'self') {
+    result = result.filter((a) => a.subcontractorIsSelf === true)
   }
 
   if (filters.date === 'overdue') {
@@ -459,14 +467,20 @@ export function applyFilters(assignments, filters, sortConfig, activeTab = 'acti
 
   if (filters.search) {
     const q = filters.search.toLowerCase()
-    result = result.filter(
-      (a) =>
+    result = result.filter((a) => {
+      const members = Array.isArray(a.groupMembers)
+        ? a.groupMembers.join(' ').toLowerCase()
+        : ''
+      return (
         (a.clientName || '').toLowerCase().includes(q) ||
         (a.moduleCode || '').toLowerCase().includes(q) ||
         (a.assignmentNumber || '').toLowerCase().includes(q) ||
         (a.subcontractorName || '').toLowerCase().includes(q) ||
-        (a.notes || '').toLowerCase().includes(q)
-    )
+        (a.notes || '').toLowerCase().includes(q) ||
+        (a.groupId || '').toLowerCase().includes(q) ||
+        members.includes(q)
+      )
+    })
   }
 
   result.sort((a, b) => {
@@ -504,17 +518,28 @@ export function applyFilters(assignments, filters, sortConfig, activeTab = 'acti
   return result
 }
 
-/**
- * Cluster assignments by module code → clients.
- * Returns modules sorted by assignment count (desc), each with unique clients.
- */
-export function getModuleClusters(assignments, { scope = 'current' } = {}) {
+function applyScopeAndKind(assignments, { scope = 'current', kind = 'all' } = {}) {
   let pool = Array.isArray(assignments) ? assignments : []
   if (scope === 'current') {
     pool = pool.filter((a) => !isArchivedAssignment(a))
   } else if (scope === 'history') {
     pool = pool.filter((a) => isArchivedAssignment(a))
   }
+  if (kind === 'group') {
+    pool = pool.filter((a) => a.isGroupAssignment === true)
+  } else if (kind === 'individual' || kind === 'solo') {
+    pool = pool.filter((a) => a.isGroupAssignment !== true)
+  }
+  return pool
+}
+
+/**
+ * Cluster assignments by module code → clients.
+ * Returns modules sorted by assignment count (desc), each with unique clients.
+ * kind: 'all' | 'group' | 'individual'
+ */
+export function getModuleClusters(assignments, { scope = 'current', kind = 'all' } = {}) {
+  const pool = applyScopeAndKind(assignments, { scope, kind })
 
   const moduleMap = new Map()
 
@@ -569,14 +594,10 @@ export function getModuleClusters(assignments, { scope = 'current' } = {}) {
 /**
  * Cluster assignments by client → modules (inverse of module clusters).
  * Group members on a group assignment also count toward that client's modules.
+ * kind: 'all' | 'group' | 'individual'
  */
-export function getClientClusters(assignments, { scope = 'current' } = {}) {
-  let pool = Array.isArray(assignments) ? assignments : []
-  if (scope === 'current') {
-    pool = pool.filter((a) => !isArchivedAssignment(a))
-  } else if (scope === 'history') {
-    pool = pool.filter((a) => isArchivedAssignment(a))
-  }
+export function getClientClusters(assignments, { scope = 'current', kind = 'all' } = {}) {
+  const pool = applyScopeAndKind(assignments, { scope, kind })
 
   const clientMap = new Map()
 
@@ -656,5 +677,68 @@ export function getClientClusters(assignments, { scope = 'current' } = {}) {
     .sort((a, b) => {
       if (b.assignmentCount !== a.assignmentCount) return b.assignmentCount - a.assignmentCount
       return a.clientName.localeCompare(b.clientName, undefined, { sensitivity: 'base' })
+    })
+}
+
+/**
+ * Cluster group assignments by Group ID → members + module + jobs.
+ */
+export function getGroupClusters(assignments, { scope = 'current' } = {}) {
+  const pool = applyScopeAndKind(assignments, { scope, kind: 'group' })
+  const groupMap = new Map()
+
+  for (const a of pool) {
+    const rawId = (a.groupId || '').trim()
+    const key = rawId ? rawId.toLowerCase() : '__ungrouped__'
+    const label = rawId || 'No Group ID'
+    if (!groupMap.has(key)) {
+      groupMap.set(key, {
+        groupId: label,
+        hasId: Boolean(rawId),
+        assignmentCount: 0,
+        members: new Set(),
+        modules: new Map(),
+        assignments: [],
+      })
+    }
+    const g = groupMap.get(key)
+    g.assignmentCount += 1
+    g.assignments.push(a)
+    if (Array.isArray(a.groupMembers)) {
+      for (const m of a.groupMembers) {
+        const name = String(m || '').trim()
+        if (name) g.members.add(name)
+      }
+    }
+    const primary = (a.clientName || '').trim()
+    if (primary) g.members.add(primary)
+    const code = (a.moduleCode || '').trim()
+    if (code) {
+      const mk = code.toLowerCase()
+      if (!g.modules.has(mk)) {
+        g.modules.set(mk, { moduleCode: code, assignmentCount: 0 })
+      }
+      g.modules.get(mk).assignmentCount += 1
+    }
+  }
+
+  return [...groupMap.values()]
+    .map((g) => ({
+      groupId: g.groupId,
+      hasId: g.hasId,
+      assignmentCount: g.assignmentCount,
+      memberCount: g.members.size,
+      members: [...g.members].sort((a, b) =>
+        a.localeCompare(b, undefined, { sensitivity: 'base' })
+      ),
+      moduleCount: g.modules.size,
+      modules: [...g.modules.values()].sort((a, b) =>
+        a.moduleCode.localeCompare(b.moduleCode, undefined, { sensitivity: 'base' })
+      ),
+      assignments: g.assignments,
+    }))
+    .sort((a, b) => {
+      if (b.assignmentCount !== a.assignmentCount) return b.assignmentCount - a.assignmentCount
+      return a.groupId.localeCompare(b.groupId, undefined, { sensitivity: 'base' })
     })
 }

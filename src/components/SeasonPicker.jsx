@@ -1,4 +1,5 @@
-import { CalendarRange, Layers, Trash2, Undo2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { CalendarRange, Layers, Trash2, Undo2, Printer } from 'lucide-react'
 import { formatCurrency, formatSeasonClosedDate } from '../utils/helpers.js'
 
 export default function SeasonPicker({
@@ -23,21 +24,31 @@ export default function SeasonPicker({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
           Select a season
         </p>
-        <button
-          type="button"
-          onClick={() => onSelect('all')}
-          className={`text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors ${
-            selectedSeasonId === 'all'
-              ? 'bg-slate-800 dark:bg-slate-600 text-white'
-              : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'
-          }`}
-        >
-          All seasons
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            to={`/print?seasonId=${encodeURIComponent(selectedSeasonId || 'all')}`}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--color-line-strong)] text-[var(--color-ink-soft)] hover:bg-[color-mix(in_oklab,var(--color-ink)_5%,transparent)] transition-colors"
+            title="Print or save PDF for the selected season"
+          >
+            <Printer size={12} />
+            Print sheet
+          </Link>
+          <button
+            type="button"
+            onClick={() => onSelect('all')}
+            className={`text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors ${
+              selectedSeasonId === 'all'
+                ? 'bg-slate-800 dark:bg-slate-600 text-white'
+                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'
+            }`}
+          >
+            All seasons
+          </button>
+        </div>
       </div>
 
       <div className="scroll-x flex gap-3 pb-1 -mx-0.5 px-0.5">
@@ -121,18 +132,28 @@ export default function SeasonPicker({
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onRestoreSeason?.(season)
-                }}
-                className="mt-3 w-full h-9 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-teal-900/50 disabled:opacity-50 transition-colors"
-              >
-                <Undo2 size={13} />
-                Restore to current
-              </button>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onRestoreSeason?.(season)
+                  }}
+                  className="h-9 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 hover:brightness-95 disabled:opacity-50 transition-colors"
+                >
+                  <Undo2 size={13} />
+                  Restore
+                </button>
+                <Link
+                  to={`/print?seasonId=${encodeURIComponent(season.seasonId)}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="h-9 flex items-center justify-center gap-1.5 rounded-xl text-xs font-semibold border border-[var(--color-line-strong)] text-[var(--color-ink)] hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)] transition-colors"
+                >
+                  <Printer size={13} />
+                  Print
+                </Link>
+              </div>
             </div>
           )
         })}

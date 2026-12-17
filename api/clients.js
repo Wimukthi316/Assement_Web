@@ -39,6 +39,27 @@ function normalizeMembers(value) {
   return out.slice(0, 40)
 }
 
+function normalizeGroupFields(body = {}) {
+  return {
+    moduleCode: String(body.moduleCode || '').trim(),
+    members: normalizeMembers(body.members),
+    billingClient: String(body.billingClient || '').trim(),
+    assignmentNumber: String(body.assignmentNumber || '').trim(),
+  }
+}
+
+function shapeGroup(doc) {
+  const clean = sanitize(doc)
+  if (!clean) return null
+  return {
+    ...clean,
+    moduleCode: clean.moduleCode || '',
+    members: Array.isArray(clean.members) ? clean.members : [],
+    billingClient: clean.billingClient || '',
+    assignmentNumber: clean.assignmentNumber || '',
+  }
+}
+
 function typeConfig(type) {
   if (type === 'module') {
     return {
@@ -83,7 +104,7 @@ function validateName(name, nameRequired) {
 /**
  * Shared address book (one Hobby serverless fn):
  *   ?type=client (default) | ?type=module | ?type=group
- *   Groups also store moduleCode + members[] (client names under the group).
+ *   Groups store: moduleCode, members[], billingClient, assignmentNumber.
  */
 async function handler(req, res) {
   const cfg = typeConfig(resolveType(req))
@@ -95,17 +116,7 @@ async function handler(req, res) {
       .sort({ name: 1 })
       .toArray()
     return res.status(200).json(
-      list.map((doc) => {
-        const clean = sanitize(doc)
-        if (cfg.type === 'group') {
-          return {
-            ...clean,
-            moduleCode: clean.moduleCode || '',
-            members: Array.isArray(clean.members) ? clean.members : [],
-          }
-        }
-        return clean
-      })
+      list.map((doc) => (cfg.type === 'group' ? shapeGroup(doc) : sanitize(doc)))
     )
   }
 
@@ -118,15 +129,8 @@ async function handler(req, res) {
       name: { $regex: `^${escapeRegex(name)}$`, $options: 'i' },
     })
     if (existing) {
-      const clean = sanitize(existing)
-      if (cfg.type === 'group') {
-        return res.status(200).json({
-          ...clean,
-          moduleCode: clean.moduleCode || '',
-          members: Array.isArray(clean.members) ? clean.members : [],
-        })
-      }
-      return res.status(200).json(clean)
+      if (cfg.type === 'group') return res.status(200).json(shapeGroup(existing))
+      return res.status(200).json(sanitize(existing))
     }
 
     const now = new Date().toISOString()
@@ -138,11 +142,10 @@ async function handler(req, res) {
       updatedAt: now,
     }
     if (cfg.type === 'group') {
-      record.moduleCode = String(req.body?.moduleCode || '').trim()
-      record.members = normalizeMembers(req.body?.members)
+      Object.assign(record, normalizeGroupFields(req.body))
     }
     await collection.insertOne(record)
-    return res.status(201).json(sanitize(record))
+    return res.status(201).json(cfg.type === 'group' ? shapeGroup(record) : sanitize(record))
   }
 
   if (req.method === 'PUT' || req.method === 'PATCH') {
@@ -178,12 +181,7 @@ async function handler(req, res) {
     const now = new Date().toISOString()
     const $set = { name, updatedAt: now }
     if (cfg.type === 'group') {
-      if (req.body?.moduleCode !== undefined) {
-        $set.moduleCode = String(req.body.moduleCode || '').trim()
-      }
-      if (req.body?.members !== undefined) {
-        $set.members = normalizeMembers(req.body.members)
-      }
+      Object.assign($set, normalizeGroupFields(req.body))
     }
 
     const result = await collection.findOneAndUpdate(
@@ -213,15 +211,8 @@ async function handler(req, res) {
       assignmentsUpdated = updateResult.modifiedCount || 0
     }
 
-    const clean = sanitize(result)
     return res.status(200).json({
-      ...(cfg.type === 'group'
-        ? {
-            ...clean,
-            moduleCode: clean.moduleCode || '',
-            members: Array.isArray(clean.members) ? clean.members : [],
-          }
-        : clean),
+      ...(cfg.type === 'group' ? shapeGroup(result) : sanitize(result)),
       assignmentsUpdated,
     })
   }

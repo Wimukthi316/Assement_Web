@@ -32,6 +32,12 @@ const SCOPES = [
   { id: 'all', label: 'All' },
 ]
 
+const KINDS = [
+  { id: 'all', label: 'All jobs' },
+  { id: 'group', label: 'Group' },
+  { id: 'individual', label: 'Individual' },
+]
+
 function StatusPill({ status }) {
   const styles = {
     Pending:
@@ -162,6 +168,7 @@ export default function ModuleClustersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [scope, setScope] = useState('current')
+  const [kind, setKind] = useState('all')
   const [query, setQuery] = useState('')
   const [selectedCode, setSelectedCode] = useState(null)
   const [checkedCodes, setCheckedCodes] = useState(() => new Set())
@@ -195,8 +202,8 @@ export default function ModuleClustersPage() {
   }, [savedModules])
 
   const clusters = useMemo(
-    () => getModuleClusters(assignments, { scope }),
-    [assignments, scope]
+    () => getModuleClusters(assignments, { scope, kind }),
+    [assignments, scope, kind]
   )
 
   const filtered = useMemo(() => {
@@ -394,6 +401,24 @@ export default function ModuleClustersPage() {
                       }`}
                     >
                       {s.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)]">
+                  {KINDS.map((k) => (
+                    <button
+                      key={k.id}
+                      type="button"
+                      onClick={() => {
+                        setKind(k.id)
+                        setSelectedCode(null)
+                        setCheckedCodes(new Set())
+                      }}
+                      className={`px-3.5 py-1.5 text-sm font-semibold rounded-lg border transition-colors ${
+                        kind === k.id ? 'chip-active' : 'border-transparent text-[var(--color-mute)] hover:text-[var(--color-ink)]'
+                      }`}
+                    >
+                      {k.label}
                     </button>
                   ))}
                 </div>
@@ -634,10 +659,7 @@ export default function ModuleClustersPage() {
                       ) : (
                         <div>
                           {selected.clients.map((c) => (
-                            <ClientBlock
-                              key={c.clientName.toLowerCase()}
-                              client={c}
-                            />
+                            <ClientBlock key={c.clientName.toLowerCase()} client={c} />
                           ))}
                         </div>
                       )}

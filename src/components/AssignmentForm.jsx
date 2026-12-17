@@ -191,19 +191,29 @@ export default function AssignmentForm({
 
   function applyGroup(group) {
     if (!group) return
+    const members =
+      Array.isArray(group.members) && group.members.length > 0
+        ? group.members
+        : null
+    const billing =
+      (group.billingClient || '').trim() ||
+      (members && members[0]) ||
+      ''
     setForm((f) => ({
       ...f,
       isGroupAssignment: true,
       groupId: group.name || f.groupId,
       moduleCode: group.moduleCode || f.moduleCode,
-      groupMembers:
-        Array.isArray(group.members) && group.members.length > 0
-          ? group.members
-          : f.groupMembers,
-      clientName:
-        f.clientName ||
-        (Array.isArray(group.members) && group.members[0]) ||
-        f.clientName,
+      assignmentNumber: group.assignmentNumber || f.assignmentNumber,
+      groupMembers: members || f.groupMembers,
+      clientName: billing || f.clientName,
+    }))
+    setErrors((e) => ({
+      ...e,
+      groupMembers: undefined,
+      clientName: undefined,
+      moduleCode: undefined,
+      assignmentNumber: undefined,
     }))
   }
 
@@ -291,18 +301,17 @@ export default function AssignmentForm({
         const existing = groups.find(
           (g) => g.name.trim().toLowerCase() === groupId.toLowerCase()
         )
+        const template = {
+          name: groupId,
+          moduleCode: record.moduleCode,
+          members: groupMembers,
+          billingClient: record.clientName || '',
+          assignmentNumber: record.assignmentNumber || '',
+        }
         if (existing?.id) {
-          await onUpdateGroup(existing.id, {
-            name: groupId,
-            moduleCode: record.moduleCode,
-            members: groupMembers,
-          })
+          await onUpdateGroup(existing.id, template)
         } else if (onCreateGroup) {
-          await onCreateGroup({
-            name: groupId,
-            moduleCode: record.moduleCode,
-            members: groupMembers,
-          })
+          await onCreateGroup(template)
         }
       }
       await onSave(record)
@@ -435,7 +444,7 @@ export default function AssignmentForm({
                       disabled={isBusy}
                     />
                     <p className="text-[11px] text-[var(--color-mute)] mt-1.5">
-                      Optional — pick Mel-19 style IDs to auto-fill module + members
+                      Pick a saved Group ID to fill members, billing client, module &amp; assignment no.
                     </p>
                   </Field>
 
