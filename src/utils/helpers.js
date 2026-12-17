@@ -488,3 +488,65 @@ export function applyFilters(assignments, filters, sortConfig, activeTab = 'acti
 
   return result
 }
+
+/**
+ * Cluster assignments by module code → clients.
+ * Returns modules sorted by assignment count (desc), each with unique clients.
+ */
+export function getModuleClusters(assignments, { scope = 'current' } = {}) {
+  let pool = Array.isArray(assignments) ? assignments : []
+  if (scope === 'current') {
+    pool = pool.filter((a) => !isArchivedAssignment(a))
+  } else if (scope === 'history') {
+    pool = pool.filter((a) => isArchivedAssignment(a))
+  }
+
+  const moduleMap = new Map()
+
+  for (const a of pool) {
+    const code = (a.moduleCode || '').trim()
+    if (!code) continue
+    const key = code.toLowerCase()
+    if (!moduleMap.has(key)) {
+      moduleMap.set(key, {
+        moduleCode: code,
+        assignmentCount: 0,
+        clients: new Map(),
+        assignments: [],
+      })
+    }
+    const mod = moduleMap.get(key)
+    // Prefer the casing that appears most recently / first non-empty
+    if (!mod.moduleCode && code) mod.moduleCode = code
+    mod.assignmentCount += 1
+    mod.assignments.push(a)
+
+    const clientName = (a.clientName || '').trim() || '—'
+    const clientKey = clientName.toLowerCase()
+    if (!mod.clients.has(clientKey)) {
+      mod.clients.set(clientKey, {
+        clientName,
+        assignmentCount: 0,
+        assignments: [],
+      })
+    }
+    const client = mod.clients.get(clientKey)
+    client.assignmentCount += 1
+    client.assignments.push(a)
+  }
+
+  return [...moduleMap.values()]
+    .map((m) => ({
+      moduleCode: m.moduleCode,
+      assignmentCount: m.assignmentCount,
+      clientCount: m.clients.size,
+      clients: [...m.clients.values()].sort((a, b) =>
+        a.clientName.localeCompare(b.clientName, undefined, { sensitivity: 'base' })
+      ),
+      assignments: m.assignments,
+    }))
+    .sort((a, b) => {
+      if (b.assignmentCount !== a.assignmentCount) return b.assignmentCount - a.assignmentCount
+      return a.moduleCode.localeCompare(b.moduleCode, undefined, { sensitivity: 'base' })
+    })
+}
