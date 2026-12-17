@@ -1,5 +1,9 @@
 import { withAuth } from './_lib/authMiddleware.js'
-import { getAssignmentsCollection, sanitizeAssignment } from './_lib/mongodb.js'
+import {
+  getAssignmentsCollection,
+  sanitizeAssignment,
+  ensureAssignmentIndexes,
+} from './_lib/mongodb.js'
 import {
   buildAssignmentRecord,
   validateRequiredAssignmentFields,
@@ -31,6 +35,12 @@ async function handler(req, res) {
         mode: 'import',
         keepId,
       })
+      // Always persist an explicit boolean so "$ne: true" archive filters stay correct.
+      record.isArchived = record.isArchived === true
+      if (!record.isArchived) {
+        record.archivedAt = null
+        record.seasonId = null
+      }
       seenIds.add(record.id)
 
       const err = validateRequiredAssignmentFields(record)
@@ -48,10 +58,12 @@ async function handler(req, res) {
       })
     }
 
+    await ensureAssignmentIndexes()
     const collection = await getAssignmentsCollection()
     const existing = await collection.find({ userId: req.user.uid }).toArray()
 
     try {
+      // Full replace for this account — prevents same-id ghosts beside History rows.
       await collection.deleteMany({ userId: req.user.uid })
       if (records.length > 0) {
         await collection.insertMany(records, { ordered: true })
