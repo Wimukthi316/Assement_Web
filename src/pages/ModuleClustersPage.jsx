@@ -283,8 +283,8 @@ export default function ModuleClustersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-      <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm">
+    <div className="app-atmosphere min-h-screen text-slate-900 dark:text-slate-100">
+      <header className="sticky top-0 z-40 border-b border-teal-900/10 dark:border-teal-400/10 bg-white/75 dark:bg-[#0d1618]/80 backdrop-blur-md">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link
@@ -295,11 +295,11 @@ export default function ModuleClustersPage() {
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/30">
+              <div className="w-9 h-9 rounded-lg bg-teal-700 dark:bg-teal-500 flex items-center justify-center shrink-0 ">
                 <Layers size={18} className="text-white" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-base font-bold text-slate-900 dark:text-white leading-none truncate">
+                <h1 className="brand-mark text-lg text-slate-900 dark:text-white leading-none truncate">
                   Module Clusters
                 </h1>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-none mt-0.5 truncate">
@@ -319,7 +319,7 @@ export default function ModuleClustersPage() {
           <LoadingState message="Loading module clusters..." />
         ) : (
           <>
-            <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 shadow-sm space-y-3">
+            <div className="surface-panel rounded-2xl p-4 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 {SCOPES.map((s) => (
                   <button
@@ -332,7 +332,7 @@ export default function ModuleClustersPage() {
                     }}
                     className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors ${
                       scope === s.id
-                        ? 'bg-indigo-600 text-white border-indigo-600'
+                        ? 'bg-teal-600 text-white border-teal-600'
                         : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -354,7 +354,7 @@ export default function ModuleClustersPage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Filter modules… e.g. research001"
-                  className="w-full h-10 pl-9 pr-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500"
+                  className="w-full h-10 pl-9 pr-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500"
                 />
               </div>
 
@@ -402,7 +402,7 @@ export default function ModuleClustersPage() {
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 <aside className="lg:col-span-4 xl:col-span-3">
-                  <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                  <div className="surface-panel rounded-2xl overflow-hidden">
                     <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                         Modules
@@ -416,7 +416,7 @@ export default function ModuleClustersPage() {
                           }}
                           onChange={toggleAllFiltered}
                           disabled={deleting}
-                          className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-indigo-600 focus:ring-indigo-500/40"
+                          className="w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500/40"
                         />
                         Select
                       </label>
@@ -434,7 +434,7 @@ export default function ModuleClustersPage() {
                             <div
                               className={`flex items-start gap-2 px-3 py-2.5 transition-colors ${
                                 active
-                                  ? 'bg-indigo-50 dark:bg-indigo-900/25'
+                                  ? 'bg-teal-50 dark:bg-teal-900/25'
                                   : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'
                               }`}
                             >
@@ -444,7 +444,7 @@ export default function ModuleClustersPage() {
                                 onChange={(e) => toggleChecked(m.moduleCode, e)}
                                 disabled={deleting}
                                 aria-label={`Select ${m.moduleCode}`}
-                                className="mt-1 w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-indigo-600 focus:ring-indigo-500/40 shrink-0"
+                                className="mt-1 w-3.5 h-3.5 rounded border-slate-300 dark:border-slate-500 text-teal-600 focus:ring-teal-500/40 shrink-0"
                               />
                               <button
                                 type="button"
@@ -454,7 +454,7 @@ export default function ModuleClustersPage() {
                                 <p
                                   className={`text-sm font-mono font-semibold truncate ${
                                     active
-                                      ? 'text-indigo-700 dark:text-indigo-300'
+                                      ? 'text-teal-700 dark:text-teal-300'
                                       : 'text-slate-800 dark:text-slate-100'
                                   }`}
                                 >
@@ -477,12 +477,12 @@ export default function ModuleClustersPage() {
 
                 <section className="lg:col-span-8 xl:col-span-9">
                   {selected ? (
-                    <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+                    <div className="surface-panel rounded-2xl overflow-hidden">
                       <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700">
                         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                           Clients on this module
                         </p>
-                        <h2 className="text-xl font-bold font-mono text-indigo-700 dark:text-indigo-300">
+                        <h2 className="text-xl font-bold font-mono text-teal-700 dark:text-teal-300">
                           {selected.moduleCode}
                         </h2>
                         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">

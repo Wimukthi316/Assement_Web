@@ -1,23 +1,41 @@
 import { TrendingUp, Banknote, AlertCircle, Clock } from 'lucide-react'
 import { formatCurrency } from '../utils/helpers.js'
 
-function Card({ icon: Icon, label, value, sub, iconBg, iconColor, valueColor }) {
+function Metric({ icon: Icon, label, value, sub, tone = 'default', className = '' }) {
+  const tones = {
+    default: {
+      value: 'text-teal-800 dark:text-teal-300',
+      icon: 'text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-900/25',
+    },
+    good: {
+      value: 'text-emerald-700 dark:text-emerald-300',
+      icon: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/25',
+    },
+    warn: {
+      value: 'text-amber-700 dark:text-amber-300',
+      icon: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/25',
+    },
+    danger: {
+      value: 'text-rose-700 dark:text-rose-300',
+      icon: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/25',
+    },
+  }
+  const t = tones[tone] || tones.default
+
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 shadow-sm hover:shadow-md transition-shadow">
+    <div className={`surface-panel rounded-2xl p-5 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.12em] mb-2">
             {label}
           </p>
-          <p className={`text-2xl font-bold leading-none ${valueColor}`}>
+          <p className={`font-display text-2xl font-bold leading-none tabular-nums ${t.value}`}>
             {value}
           </p>
-          {sub && (
-            <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">{sub}</p>
-          )}
+          {sub && <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">{sub}</p>}
         </div>
-        <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
-          <Icon size={22} className={iconColor} />
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${t.icon}`}>
+          <Icon size={18} />
         </div>
       </div>
     </div>
@@ -29,47 +47,42 @@ export default function SummaryCards({ summary, totalAssignments, scopeLabel = '
     summary
 
   return (
-    <div className="space-y-2">
-      <p className="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-0.5">
+    <div className="space-y-3">
+      <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-[0.14em] px-0.5">
         {scopeLabel}
       </p>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <Card
-        icon={TrendingUp}
-        label="Total Expected Profit"
-        value={formatCurrency(totalExpectedProfit)}
-        sub={`Across ${totalAssignments} assignments`}
-        iconBg="bg-indigo-50 dark:bg-indigo-900/30"
-        iconColor="text-indigo-600 dark:text-indigo-400"
-        valueColor="text-indigo-700 dark:text-indigo-300"
-      />
-      <Card
-        icon={Banknote}
-        label="Realized Profit"
-        value={formatCurrency(totalRealizedProfit)}
-        sub="From paid assignments"
-        iconBg="bg-emerald-50 dark:bg-emerald-900/30"
-        iconColor="text-emerald-600 dark:text-emerald-400"
-        valueColor="text-emerald-700 dark:text-emerald-300"
-      />
-      <Card
-        icon={AlertCircle}
-        label="Client Owes You"
-        value={formatCurrency(pendingClientPayments)}
-        sub="Balance due after advances"
-        iconBg="bg-amber-50 dark:bg-amber-900/30"
-        iconColor="text-amber-600 dark:text-amber-400"
-        valueColor="text-amber-700 dark:text-amber-300"
-      />
-      <Card
-        icon={Clock}
-        label="You Owe Subs"
-        value={formatCurrency(pendingSubPayments)}
-        sub="Pending sub payments"
-        iconBg="bg-rose-50 dark:bg-rose-900/30"
-        iconColor="text-rose-600 dark:text-rose-400"
-        valueColor="text-rose-700 dark:text-rose-300"
-      />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <Metric
+          className="animate-rise"
+          icon={TrendingUp}
+          label="Expected Profit"
+          value={formatCurrency(totalExpectedProfit)}
+          sub={`Across ${totalAssignments} assignments`}
+        />
+        <Metric
+          className="animate-rise animate-rise-delay-1"
+          icon={Banknote}
+          label="Realized Profit"
+          value={formatCurrency(totalRealizedProfit)}
+          sub="From paid assignments"
+          tone="good"
+        />
+        <Metric
+          className="animate-rise animate-rise-delay-2"
+          icon={AlertCircle}
+          label="Client Owes You"
+          value={formatCurrency(pendingClientPayments)}
+          sub="Balance due after advances"
+          tone="warn"
+        />
+        <Metric
+          className="animate-rise animate-rise-delay-3"
+          icon={Clock}
+          label="You Owe Subs"
+          value={formatCurrency(pendingSubPayments)}
+          sub="Pending sub payments"
+          tone="danger"
+        />
       </div>
     </div>
   )

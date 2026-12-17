@@ -46,17 +46,17 @@ export default function Header({
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b border-teal-900/10 dark:border-teal-400/10 bg-white/75 dark:bg-[#0d1618]/80 backdrop-blur-md">
       <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 sm:h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/30">
-            <BookOpen size={18} className="text-white" />
+          <div className="w-9 h-9 rounded-lg bg-teal-700 dark:bg-teal-500 flex items-center justify-center shrink-0 text-white dark:text-slate-950">
+            <BookOpen size={18} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-base font-bold text-slate-900 dark:text-white leading-none truncate">
+            <h1 className="brand-mark text-lg text-slate-900 dark:text-white leading-none truncate">
               AssignTrack
             </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-none mt-0.5">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-none mt-0.5 tracking-wide">
               {currentCount != null
                 ? `${currentCount} open · ${assignments.length} total`
                 : `${assignments.length} record${assignments.length !== 1 ? 's' : ''}`}
@@ -74,7 +74,7 @@ export default function Header({
           />
           <Link
             to="/modules"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 border border-teal-200 dark:border-teal-800 transition-colors"
             title="Cluster by module — see which clients share a module"
           >
             <Layers size={15} />
@@ -82,7 +82,7 @@ export default function Header({
           </Link>
           <Link
             to="/analytics"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 border border-teal-200 dark:border-teal-800 transition-colors"
             title="View analytics"
           >
             <BarChart3 size={15} />
@@ -117,7 +117,7 @@ export default function Header({
                     onClick={() => { exportJSON(assignments); setShowExportMenu(false) }}
                     className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
                   >
-                    <FileJson size={15} className="text-indigo-500" />
+                    <FileJson size={15} className="text-teal-500" />
                     Export as JSON
                     <span className="ml-auto text-[10px] text-slate-400">all seasons</span>
                   </button>

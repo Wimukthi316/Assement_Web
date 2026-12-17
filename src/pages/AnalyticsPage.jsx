@@ -49,7 +49,7 @@ const PRESETS = [
 
 function StatCard({ icon: Icon, label, value, sub, iconBg, iconColor, valueColor }) {
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-5 shadow-sm">
+    <div className="surface-panel rounded-2xl p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
@@ -133,9 +133,9 @@ export default function AnalyticsPage() {
       : 'All time'
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+    <div className="app-atmosphere min-h-screen text-slate-900 dark:text-slate-100">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm">
+      <header className="sticky top-0 z-40 border-b border-teal-900/10 dark:border-teal-400/10 bg-white/75 dark:bg-[#0d1618]/80 backdrop-blur-md">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link
@@ -146,11 +146,11 @@ export default function AnalyticsPage() {
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-indigo-600 dark:bg-indigo-500 flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/30">
+              <div className="w-9 h-9 rounded-lg bg-teal-700 dark:bg-teal-500 flex items-center justify-center shrink-0 ">
                 <BarChart3 size={18} className="text-white" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-base font-bold text-slate-900 dark:text-white leading-none truncate">
+                <h1 className="brand-mark text-lg text-slate-900 dark:text-white leading-none truncate">
                   Analytics
                 </h1>
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-none mt-0.5 truncate">
@@ -171,7 +171,7 @@ export default function AnalyticsPage() {
         ) : (
           <>
             {/* Date range controls */}
-            <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-5 space-y-4">
+            <div className="surface-panel rounded-2xl p-4 sm:p-5 space-y-4">
               <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                 <CalendarRange size={16} />
                 <span className="text-xs font-bold uppercase tracking-widest">Date Range</span>
@@ -184,7 +184,7 @@ export default function AnalyticsPage() {
                     onClick={() => applyPreset(p.id)}
                     className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
                       preset === p.id
-                        ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25'
+                        ? 'bg-teal-600 text-white shadow-md shadow-teal-700/15'
                         : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -206,7 +206,7 @@ export default function AnalyticsPage() {
                       setFrom(e.target.value)
                       setPreset('custom')
                     }}
-                    className="h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                    className="h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
                   />
                 </div>
                 <div>
@@ -221,7 +221,7 @@ export default function AnalyticsPage() {
                       setTo(e.target.value)
                       setPreset('custom')
                     }}
-                    className="h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                    className="h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
                   />
                 </div>
                 <div>
@@ -231,7 +231,7 @@ export default function AnalyticsPage() {
                   <select
                     value={basis}
                     onChange={(e) => setBasis(e.target.value)}
-                    className="h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                    className="h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
                   >
                     <option value="dateReceived">Date received</option>
                     <option value="dueDate">Due date</option>
@@ -256,9 +256,9 @@ export default function AnalyticsPage() {
                 label="Expected Profit"
                 value={formatCurrency(totals.expectedProfit)}
                 sub={`On ${formatCurrency(totals.clientRevenue)} revenue`}
-                iconBg="bg-indigo-50 dark:bg-indigo-900/30"
-                iconColor="text-indigo-600 dark:text-indigo-400"
-                valueColor="text-indigo-700 dark:text-indigo-300"
+                iconBg="bg-teal-50 dark:bg-teal-900/30"
+                iconColor="text-teal-600 dark:text-teal-400"
+                valueColor="text-teal-700 dark:text-teal-300"
               />
               <StatCard
                 icon={Banknote}
@@ -321,10 +321,10 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Profit breakdown: your work + subcontractors */}
-            <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+            <div className="surface-panel rounded-2xl overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-700">
                 <div className="flex items-center gap-2">
-                  <Users size={17} className="text-indigo-500" />
+                  <Users size={17} className="text-teal-500" />
                   <div>
                     <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">
                       Profit by who did the work
@@ -358,10 +358,10 @@ export default function AnalyticsPage() {
                     </thead>
                     <tbody>
                       {selfWork?.count > 0 && (
-                        <tr className="border-b border-slate-100 dark:border-slate-700/50 bg-indigo-50/40 dark:bg-indigo-900/10">
+                        <tr className="border-b border-slate-100 dark:border-slate-700/50 bg-teal-50/40 dark:bg-teal-900/10">
                           <td className="px-5 py-3">
                             <div className="flex items-center gap-2.5">
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold shrink-0">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 text-[11px] font-bold shrink-0">
                                 <UserCheck size={11} /> ME
                               </span>
                               <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -378,13 +378,13 @@ export default function AnalyticsPage() {
                           <td className="px-4 py-3 text-right text-sm text-slate-400 tabular-nums">
                             —
                           </td>
-                          <td className="px-4 py-3 text-right text-sm font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                          <td className="px-4 py-3 text-right text-sm font-semibold text-teal-600 dark:text-teal-400 tabular-nums">
                             {formatCurrency(selfWork.profitGenerated)}
                           </td>
                           <td className="px-5 py-3">
-                            <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
+                            <div className="h-2 rounded-md bg-slate-100 dark:bg-slate-700 overflow-hidden">
                               <div
-                                className="h-full rounded-full bg-indigo-500"
+                                className="h-full rounded-md bg-teal-500"
                                 style={{
                                   width: `${(selfWork.profitGenerated / maxSubValue) * 100}%`,
                                 }}
@@ -417,13 +417,13 @@ export default function AnalyticsPage() {
                           <td className="px-4 py-3 text-right text-sm font-semibold tabular-nums text-amber-600 dark:text-amber-400">
                             {s.owed > 0 ? formatCurrency(s.owed) : '—'}
                           </td>
-                          <td className="px-4 py-3 text-right text-sm font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                          <td className="px-4 py-3 text-right text-sm font-semibold text-teal-600 dark:text-teal-400 tabular-nums">
                             {formatCurrency(s.profitGenerated)}
                           </td>
                           <td className="px-5 py-3">
-                            <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
+                            <div className="h-2 rounded-md bg-slate-100 dark:bg-slate-700 overflow-hidden">
                               <div
-                                className="h-full rounded-full bg-indigo-500"
+                                className="h-full rounded-md bg-teal-500"
                                 style={{ width: `${((s.paid + s.owed) / maxSubValue) * 100}%` }}
                               />
                             </div>
@@ -444,7 +444,7 @@ export default function AnalyticsPage() {
                         <td className="px-4 py-3 text-right text-sm tabular-nums text-amber-600 dark:text-amber-400">
                           {formatCurrency(totals.owedToSubs)}
                         </td>
-                        <td className="px-4 py-3 text-right text-sm tabular-nums text-indigo-600 dark:text-indigo-400">
+                        <td className="px-4 py-3 text-right text-sm tabular-nums text-teal-600 dark:text-teal-400">
                           {formatCurrency(profitToYouTotal)}
                         </td>
                         <td className="px-5 py-3" />

@@ -3,7 +3,7 @@ import { Loader2, AlertCircle, RefreshCw } from 'lucide-react'
 export function LoadingState({ message = 'Loading assignments...' }) {
   return (
     <div className="flex flex-col items-center justify-center py-24 text-center">
-      <Loader2 size={36} className="text-indigo-500 animate-spin mb-4" />
+      <Loader2 size={36} className="text-teal-500 animate-spin mb-4" />
       <p className="text-sm font-medium text-slate-600 dark:text-slate-300">{message}</p>
     </div>
   )

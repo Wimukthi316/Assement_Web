@@ -37,7 +37,7 @@ function Select({ value, onChange, options, className = '' }) {
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={`h-9 pl-3 pr-8 text-sm rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 cursor-pointer shrink-0 ${className}`}
+      className={`h-9 pl-3 pr-8 text-sm rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500 cursor-pointer shrink-0 ${className}`}
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -65,7 +65,7 @@ export default function FilterBar({ filters, setFilters, sortConfig, setSortConf
   }
 
   return (
-    <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 shadow-sm overflow-hidden">
+    <div className="surface-panel rounded-2xl p-4 overflow-hidden">
       <div className="flex flex-col gap-3">
         <div className="relative w-full">
           <Search
@@ -77,7 +77,7 @@ export default function FilterBar({ filters, setFilters, sortConfig, setSortConf
             placeholder="Search client, module, sub..."
             value={filters.search}
             onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-            className="w-full h-9 pl-9 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500"
+            className="w-full h-9 pl-9 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500"
           />
         </div>
 

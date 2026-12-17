@@ -8,7 +8,7 @@ export default function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
+      <div className="app-atmosphere min-h-screen">
         <LoadingState message="Checking authentication..." />
       </div>
     )

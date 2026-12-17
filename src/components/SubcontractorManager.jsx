@@ -144,7 +144,7 @@ export default function SubcontractorManager({
         {/* Header */}
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
           <div className="flex items-center gap-2.5">
-            <Users size={18} className="text-indigo-500" />
+            <Users size={18} className="text-teal-500" />
             <div>
               <h2 id="sub-manager-title" className="text-base font-bold text-slate-900 dark:text-white">
                 Subcontractors
@@ -172,12 +172,12 @@ export default function SubcontractorManager({
               onChange={(e) => setName(e.target.value)}
               placeholder="Add a subcontractor name…"
               maxLength={80}
-              className="flex-1 h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500"
+              className="flex-1 h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500"
             />
             <button
               type="submit"
               disabled={!name.trim() || adding}
-              className="flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shrink-0"
+              className="flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shrink-0"
             >
               {adding ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Add
@@ -195,7 +195,7 @@ export default function SubcontractorManager({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search…"
-                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
               />
             </div>
           </div>
@@ -205,7 +205,7 @@ export default function SubcontractorManager({
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 pb-5">
           {/* Pinned ME */}
           <div className="flex items-center gap-3 py-2.5 border-b border-slate-100 dark:border-slate-700/60">
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold shrink-0">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 text-[11px] font-bold shrink-0">
               <UserCheck size={11} /> ME
             </span>
             <span className="flex-1 text-sm text-slate-700 dark:text-slate-200 truncate">{selfName}</span>
@@ -241,7 +241,7 @@ export default function SubcontractorManager({
                           onChange={(e) => setEditName(e.target.value)}
                           maxLength={80}
                           disabled={isSaving}
-                          className="flex-1 min-w-0 h-9 px-2.5 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-indigo-300 dark:border-indigo-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                          className="flex-1 min-w-0 h-9 px-2.5 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-teal-300 dark:border-teal-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
                         />
                         <button
                           type="submit"
@@ -270,7 +270,7 @@ export default function SubcontractorManager({
                           type="button"
                           onClick={() => startEdit(s)}
                           disabled={Boolean(savingId) || Boolean(deletingId)}
-                          className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors disabled:opacity-50"
+                          className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-teal-50 dark:hover:bg-teal-900/30 hover:text-teal-600 dark:hover:text-teal-400 transition-colors disabled:opacity-50"
                           title="Rename"
                         >
                           <Pencil size={14} />

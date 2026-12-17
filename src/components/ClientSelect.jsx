@@ -112,7 +112,7 @@ export default function ClientSelect({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-700/50 border text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 ${
+        className={`w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-700/50 border text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500 ${
           hasError
             ? 'border-rose-400 focus:ring-rose-500/50'
             : 'border-slate-200 dark:border-slate-600'
@@ -148,7 +148,7 @@ export default function ClientSelect({
                   }
                 }}
                 placeholder={labels.search}
-                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
               />
             </div>
           </div>
@@ -166,7 +166,7 @@ export default function ClientSelect({
                   >
                     <Icon size={14} className="text-slate-400 shrink-0" />
                     <span className="truncate flex-1 text-slate-700 dark:text-slate-200">{c.name}</span>
-                    {selected && <Check size={15} className="text-indigo-500 shrink-0" />}
+                    {selected && <Check size={15} className="text-teal-500 shrink-0" />}
                   </button>
                 )
               })
@@ -181,7 +181,7 @@ export default function ClientSelect({
                 type="button"
                 onClick={handleAdd}
                 disabled={creating}
-                className={`${rowBase} text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 font-medium disabled:opacity-60`}
+                className={`${rowBase} text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-900/20 font-medium disabled:opacity-60`}
               >
                 {creating ? (
                   <Loader2 size={14} className="animate-spin shrink-0" />

@@ -27,10 +27,10 @@ function GoogleIcon() {
 }
 
 const inputClass =
-  'w-full h-11 pl-10 pr-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 dark:focus:border-indigo-400 transition-colors'
+  'w-full h-11 pl-10 pr-3 text-sm rounded-lg bg-white/80 dark:bg-slate-900/50 border border-teal-900/10 dark:border-teal-400/15 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-600'
 
 const labelClass =
-  'block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5'
+  'block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.14em] mb-1.5'
 
 export default function LoginPage() {
   const {
@@ -54,9 +54,7 @@ export default function LoginPage() {
     setLocalError('')
     setAuthError(null)
     clearSessionExpired()
-    if (nextMode === 'login') {
-      setFullName('')
-    }
+    if (nextMode === 'login') setFullName('')
   }
 
   async function handleSubmit(e) {
@@ -69,12 +67,10 @@ export default function LoginPage() {
       setLocalError('Please enter your full name')
       return
     }
-
     if (!email.trim() || !password) {
       setLocalError('Please enter both email and password')
       return
     }
-
     if (password.length < 6) {
       setLocalError('Password must be at least 6 characters')
       return
@@ -82,13 +78,10 @@ export default function LoginPage() {
 
     setSubmitting(true)
     try {
-      if (mode === 'login') {
-        await loginWithEmail(email.trim(), password)
-      } else {
-        await signUpWithEmail(email.trim(), password, fullName.trim())
-      }
+      if (mode === 'login') await loginWithEmail(email.trim(), password)
+      else await signUpWithEmail(email.trim(), password, fullName.trim())
     } catch {
-      // Error surfaced via authError
+      // authError
     } finally {
       setSubmitting(false)
     }
@@ -102,7 +95,7 @@ export default function LoginPage() {
     try {
       await loginWithGoogle()
     } catch {
-      // Error surfaced via authError
+      // authError
     } finally {
       setSubmitting(false)
     }
@@ -111,70 +104,107 @@ export default function LoginPage() {
   const displayError = localError || authError
 
   return (
-    <div className="relative min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4">
-      {/* Background accents */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-indigo-200/40 dark:bg-indigo-900/20 blur-3xl" />
-        <div className="absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-violet-200/30 dark:bg-violet-900/10 blur-3xl" />
-      </div>
-
-      {/* Theme toggle — top right */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10">
+    <div className="app-atmosphere min-h-screen text-slate-900 dark:text-slate-100">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20">
         <ThemeToggle />
       </div>
 
-      <div className="relative w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-600 dark:bg-indigo-500 shadow-xl shadow-indigo-500/30 mb-4">
-            <BookOpen size={28} className="text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">AssignTrack</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Secure assignment & subcontractor management
-          </p>
-        </div>
+      <div className="relative min-h-screen grid lg:grid-cols-2">
+        {/* Brand plane — hero-level AssignTrack */}
+        <section className="relative hidden lg:flex flex-col justify-center p-12 xl:p-16 overflow-hidden border-r border-teal-900/10 dark:border-teal-400/10">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-90"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 20% 30%, rgba(15,118,110,0.22), transparent 42%), radial-gradient(circle at 80% 70%, rgba(13,148,136,0.14), transparent 40%)',
+            }}
+          />
+          <div className="relative max-w-lg">
+            <div className="inline-flex items-center gap-3 mb-10 animate-fade">
+              <div className="w-11 h-11 rounded-lg bg-teal-700 dark:bg-teal-500 flex items-center justify-center text-white dark:text-slate-950">
+                <BookOpen size={20} />
+              </div>
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-800/70 dark:text-teal-300/80">
+                Operations desk
+              </span>
+            </div>
 
-        <div className="rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl shadow-slate-200/50 dark:shadow-black/20 overflow-hidden">
-          <div className="flex border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50">
-            <button
-              type="button"
-              onClick={() => switchMode('login')}
-              disabled={submitting}
-              className={`flex-1 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60 ${
-                mode === 'login'
-                  ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 bg-white dark:bg-slate-800'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => switchMode('signup')}
-              disabled={submitting}
-              className={`flex-1 py-3.5 text-sm font-semibold transition-colors disabled:opacity-60 ${
-                mode === 'signup'
-                  ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 bg-white dark:bg-slate-800'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-              }`}
-            >
-              Sign Up
-            </button>
+            <h1 className="brand-mark text-6xl xl:text-7xl text-slate-900 dark:text-white leading-[0.95] animate-rise">
+              AssignTrack
+            </h1>
+            <p className="mt-5 text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-md animate-rise animate-rise-delay-1">
+              Track clients, modules, and subcontractor payouts in one calm workspace —
+              seasons, settlements, and profit in clear view.
+            </p>
+            <p className="mt-10 text-xs text-slate-500 dark:text-slate-500 animate-fade">
+              Firebase-secured · Built for assignment workflows
+            </p>
           </div>
+        </section>
 
-          <div className="p-6 space-y-5">
+        {/* Auth */}
+        <section className="relative flex items-center justify-center px-4 py-16 sm:px-8">
+          <div className="w-full max-w-[400px] animate-rise">
+            <div className="lg:hidden text-center mb-10">
+              <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-teal-700 text-white mb-4">
+                <BookOpen size={22} />
+              </div>
+              <h1 className="brand-mark text-3xl text-slate-900 dark:text-white">AssignTrack</h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
+                Assignment & subcontractor management
+              </p>
+            </div>
+
+            <div className="mb-8">
+              <h2 className="font-display text-2xl font-semibold text-slate-900 dark:text-white">
+                {mode === 'login' ? 'Welcome back' : 'Create your desk'}
+              </h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                {mode === 'login'
+                  ? 'Sign in to continue managing your season.'
+                  : 'Set up an account to start tracking assignments.'}
+              </p>
+            </div>
+
+            <div className="flex gap-1 p-1 rounded-xl bg-slate-900/5 dark:bg-white/5 border border-teal-900/8 dark:border-teal-400/10 mb-6">
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                disabled={submitting}
+                className={`flex-1 h-10 rounded-lg text-sm font-semibold transition-colors ${
+                  mode === 'login'
+                    ? 'bg-white dark:bg-slate-800 text-teal-800 dark:text-teal-300 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('signup')}
+                disabled={submitting}
+                className={`flex-1 h-10 rounded-lg text-sm font-semibold transition-colors ${
+                  mode === 'signup'
+                    ? 'bg-white dark:bg-slate-800 text-teal-800 dark:text-teal-300 shadow-sm'
+                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
+
             {sessionExpired && !displayError && (
-              <div className="flex items-start gap-2.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-3.5 py-3">
+              <div className="flex items-start gap-2.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200/80 dark:border-amber-800 px-3.5 py-3 mb-4">
                 <AlertCircle size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 <p className="text-sm text-amber-800 dark:text-amber-200">
-                  Your session expired after 30 minutes of inactivity. Please sign in again.
+                  Session expired after 30 minutes idle. Please sign in again.
                 </p>
               </div>
             )}
 
             {displayError && (
-              <div className="flex items-start gap-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 px-3.5 py-3">
-                <AlertCircle size={16} className="text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 rounded-lg bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800 px-3.5 py-3 mb-4">
+                <AlertCircle size={16} className="text-rose-500 shrink-0 mt-0.5" />
                 <p className="text-sm text-rose-700 dark:text-rose-300">{displayError}</p>
               </div>
             )}
@@ -186,13 +216,13 @@ export default function LoginPage() {
                     Full Name <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
-                    <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                    <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
                       autoComplete="name"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="John Smith"
+                      placeholder="Your name"
                       disabled={submitting}
                       className={inputClass}
                     />
@@ -203,7 +233,7 @@ export default function LoginPage() {
               <div>
                 <label className={labelClass}>Email</label>
                 <div className="relative">
-                  <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                  <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="email"
                     autoComplete="email"
@@ -219,7 +249,7 @@ export default function LoginPage() {
               <div>
                 <label className={labelClass}>Password</label>
                 <div className="relative">
-                  <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+                  <Lock size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="password"
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -235,27 +265,27 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full h-11 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed text-white transition-colors shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2"
+                className="w-full h-11 rounded-lg text-sm font-semibold bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-slate-950 disabled:opacity-60 text-white flex items-center justify-center gap-2"
               >
                 {submitting ? (
                   <>
                     <Loader2 size={16} className="animate-spin" />
-                    {mode === 'login' ? 'Signing in...' : 'Creating account...'}
+                    {mode === 'login' ? 'Signing in…' : 'Creating account…'}
                   </>
+                ) : mode === 'login' ? (
+                  'Sign In'
                 ) : (
-                  mode === 'login' ? 'Sign In' : 'Create Account'
+                  'Create Account'
                 )}
               </button>
             </form>
 
-            <div className="relative">
+            <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200 dark:border-slate-700" />
+                <div className="w-full border-t border-teal-900/10 dark:border-teal-400/10" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-3 bg-white dark:bg-slate-800 text-slate-400 dark:text-slate-500">
-                  or continue with
-                </span>
+                <span className="px-3 bg-[var(--color-canvas)] text-slate-400">or continue with</span>
               </div>
             </div>
 
@@ -263,17 +293,13 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleSignIn}
               disabled={submitting}
-              className="w-full h-11 rounded-xl text-sm font-semibold bg-white dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-60 disabled:cursor-not-allowed text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-3 shadow-sm"
+              className="w-full h-11 rounded-lg text-sm font-semibold bg-white/70 dark:bg-slate-900/40 border border-teal-900/10 dark:border-teal-400/15 hover:bg-white dark:hover:bg-slate-800 disabled:opacity-60 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-3"
             >
               <GoogleIcon />
               Sign in with Google
             </button>
           </div>
-        </div>
-
-        <p className="text-center text-xs text-slate-400 dark:text-slate-500 mt-6">
-          Protected by Firebase Authentication
-        </p>
+        </section>
       </div>
     </div>
   )

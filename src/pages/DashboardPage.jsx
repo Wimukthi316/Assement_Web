@@ -564,7 +564,7 @@ export default function DashboardPage() {
   const currentProfitPreview = calcSummary(currentAssignments).totalExpectedProfit
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+    <div className="app-atmosphere min-h-screen text-slate-900 dark:text-slate-100">
       <Header
         assignments={assignments}
         currentCount={currentAssignments.length}
@@ -572,7 +572,7 @@ export default function DashboardPage() {
         disabled={loading || saving}
       />
 
-      <main className="max-w-screen-2xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5 overflow-x-hidden">
+      <main className="max-w-screen-2xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5 overflow-x-hidden animate-fade">
         {error && (
           <ErrorBanner
             message={error}
@@ -688,7 +688,7 @@ export default function DashboardPage() {
                   <button
                     onClick={() => setSeasonToRestore(selectedSeason)}
                     disabled={saving}
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shadow-lg shadow-indigo-500/25"
+                    className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-slate-950 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors"
                     title="Bring this closed season back to the current dashboard. Nothing is deleted."
                   >
                     <Undo2 size={16} />
@@ -726,7 +726,7 @@ export default function DashboardPage() {
                 <button
                   onClick={openAddForm}
                   disabled={saving}
-                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white transition-colors shadow-lg shadow-indigo-500/25"
+                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-slate-950 disabled:opacity-60 disabled:cursor-not-allowed text-white transition-colors"
                 >
                   <Plus size={16} />
                   <span className="hidden sm:inline">Add Assignment</span>
