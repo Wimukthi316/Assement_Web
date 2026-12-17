@@ -122,6 +122,88 @@ export function calcClientOwes(clientPrice, clientAdvance, clientPaidStatus) {
   return Math.max(0, price - advance)
 }
 
+/**
+ * Money rollup for one billing client (clientName match, deduped by id).
+ * Group membership alone does not count toward billed/owed.
+ */
+export function getClientBalanceSheet(assignments = [], clientName = '') {
+  const key = (clientName || '').trim().toLowerCase()
+  const seen = new Set()
+  const rows = []
+  for (const a of assignments) {
+    if (!key || (a.clientName || '').trim().toLowerCase() !== key) continue
+    if (!a?.id || seen.has(a.id)) continue
+    seen.add(a.id)
+    rows.push(a)
+  }
+
+  let billed = 0
+  let advances = 0
+  let collected = 0
+  let remaining = 0
+  let expectedProfit = 0
+  let unpaidJobs = 0
+
+  for (const a of rows) {
+    const price = parseFloat(a.clientPrice) || 0
+    const adv = Math.min(parseFloat(a.clientAdvance) || 0, price)
+    const isSelf = getSubcontractorSettlement(a) === 'self'
+    const owes = calcClientOwes(a.clientPrice, a.clientAdvance, a.clientPaidStatus)
+
+    billed += price
+    advances += adv
+    remaining += owes
+    expectedProfit += calcProfit(a.clientPrice, isSelf ? 0 : a.subcontractorPrice)
+
+    if (a.clientPaidStatus) collected += price
+    else collected += adv
+
+    if (owes > 0) unpaidJobs += 1
+  }
+
+  return {
+    jobs: rows.length,
+    billed,
+    advances,
+    collected,
+    remaining,
+    expectedProfit,
+    unpaidJobs,
+    assignments: rows,
+  }
+}
+
+/** Open-season jobs where a subcontractor is still unpaid (excludes ME/self). */
+export function getUnpaidSubJobs(assignments = []) {
+  return getCurrentAssignments(assignments)
+    .filter((a) => getSubcontractorSettlement(a) === 'unpaid')
+    .sort((a, b) => {
+      const nameCmp = String(a.subcontractorName || '').localeCompare(
+        String(b.subcontractorName || ''),
+        undefined,
+        { sensitivity: 'base' }
+      )
+      if (nameCmp !== 0) return nameCmp
+      return new Date(a.dueDate || 0) - new Date(b.dueDate || 0)
+    })
+}
+
+/** Group unpaid sub jobs by subcontractor name for payout queue UI. */
+export function getSubPayoutQueue(assignments = []) {
+  const map = new Map()
+  for (const a of getUnpaidSubJobs(assignments)) {
+    const name = (a.subcontractorName || '').trim() || 'Unnamed'
+    const key = name.toLowerCase()
+    if (!map.has(key)) {
+      map.set(key, { name, totalOwed: 0, jobs: [] })
+    }
+    const row = map.get(key)
+    row.totalOwed += parseFloat(a.subcontractorPrice) || 0
+    row.jobs.push(a)
+  }
+  return [...map.values()].sort((a, b) => b.totalOwed - a.totalOwed)
+}
+
 export function calcSummary(assignments) {
   return assignments.reduce(
     (acc, a) => {

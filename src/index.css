@@ -74,11 +74,18 @@
 /* Page canvas — light: muted stone wash; dark: deep void + faint highlight */
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--color-bg);
   background-image:
     radial-gradient(1100px 520px at 8% -8%, rgba(28, 28, 34, 0.05), transparent 58%),
     radial-gradient(900px 480px at 100% 0%, rgba(15, 118, 110, 0.04), transparent 55%);
   color: var(--color-ink);
+}
+/* Clear fixed mobile bottom nav + home indicator (phones only) */
+@media (max-width: 639px) {
+  .app-shell.with-mobile-nav {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 .dark .app-shell {
   background-image:

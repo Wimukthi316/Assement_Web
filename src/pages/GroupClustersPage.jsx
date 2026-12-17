@@ -23,6 +23,7 @@ import {
 } from '../services/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
+import MobileBottomNav from '../components/MobileBottomNav.jsx'
 import ClientSelect from '../components/ClientSelect.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { LoadingState, ErrorBanner } from '../components/StatusMessages.jsx'
@@ -248,7 +249,7 @@ export default function GroupClustersPage() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell with-mobile-nav">
       <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-bg)_86%,transparent)] backdrop-blur-md">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -603,6 +604,8 @@ export default function GroupClustersPage() {
           </>
         )}
       </main>
+
+      <MobileBottomNav />
 
       {deleteTarget && (
         <ConfirmDialog

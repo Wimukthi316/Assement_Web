@@ -1,9 +1,10 @@
-import { Download, Upload, FileJson, FileText, LogOut, User, BarChart3, Layers, LayoutDashboard, Users, UsersRound } from 'lucide-react'
+import { Download, Upload, FileJson, FileText, LogOut, User } from 'lucide-react'
 import { Link, useLocation } from 'react-router-dom'
 import { exportJSON, exportCSV } from '../utils/helpers.js'
 import { useState, useRef } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
+import { APP_NAV } from './MobileBottomNav.jsx'
 
 export default function Header({
   assignments,
@@ -43,44 +44,41 @@ export default function Header({
     }
   }
 
-  const navLink = (to, label, Icon) => {
-    const active = location.pathname === to
-    return (
-      <Link
-        to={to}
-        className={`flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-semibold border-b-2 -mb-px transition-colors ${
-          active
-            ? 'border-[var(--color-ink)] text-[var(--color-ink)]'
-            : 'border-transparent text-[var(--color-mute)] hover:text-[var(--color-ink)]'
-        }`}
-      >
-        <Icon size={14} />
-        <span className="hidden sm:inline">{label}</span>
-      </Link>
-    )
-  }
-
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-bg)_86%,transparent)] backdrop-blur-md">
       <div className="max-w-screen-2xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-3 sm:gap-6 min-w-0">
           <Link to="/" className="flex items-baseline gap-2 min-w-0 shrink-0">
-            <span className="brand-word text-xl sm:text-2xl text-[var(--color-ink)] truncate">AssignTrack</span>
+            <span className="brand-word text-xl sm:text-2xl text-[var(--color-ink)] truncate">
+              AssignTrack
+            </span>
             <span className="hidden md:inline text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--color-mute)]">
               Desk
             </span>
           </Link>
-          <nav className="hidden sm:flex items-center gap-1 border-b border-transparent h-14 sm:h-16">
-            {navLink('/', 'Board', LayoutDashboard)}
-            {navLink('/modules', 'Modules', Layers)}
-            {navLink('/clients', 'Clients', Users)}
-            {navLink('/groups', 'Groups', UsersRound)}
-            {navLink('/analytics', 'Analytics', BarChart3)}
+          <nav className="hidden sm:flex items-center gap-0.5 border-b border-transparent h-14 sm:h-16">
+            {APP_NAV.map(({ to, label, Icon }) => {
+              const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to)
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  className={`flex items-center gap-1.5 px-2 py-1.5 text-sm font-semibold border-b-2 -mb-px transition-colors ${
+                    active
+                      ? 'border-[var(--color-ink)] text-[var(--color-ink)]'
+                      : 'border-transparent text-[var(--color-mute)] hover:text-[var(--color-ink)]'
+                  }`}
+                >
+                  <Icon size={14} />
+                  <span className="hidden lg:inline">{label}</span>
+                </Link>
+              )
+            })}
           </nav>
         </div>
 
         <div className="scroll-x flex items-center gap-1.5 min-w-0">
-          <p className="hidden lg:block text-xs text-[var(--color-mute)] mr-2 tabular-nums whitespace-nowrap">
+          <p className="hidden xl:block text-xs text-[var(--color-mute)] mr-2 tabular-nums whitespace-nowrap">
             {currentCount != null
               ? `${currentCount} open · ${assignments.length} total`
               : `${assignments.length} records`}
@@ -93,13 +91,6 @@ export default function Header({
             className="hidden"
             onChange={handleImport}
           />
-
-          <div className="sm:hidden flex items-center gap-1">
-            {navLink('/modules', 'Modules', Layers)}
-            {navLink('/clients', 'Clients', Users)}
-            {navLink('/groups', 'Groups', UsersRound)}
-            {navLink('/analytics', 'Analytics', BarChart3)}
-          </div>
 
           <button
             type="button"

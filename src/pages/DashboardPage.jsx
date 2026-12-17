@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { Plus, RotateCcw, PackageCheck, Users, Undo2, Contact } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Plus, RotateCcw, PackageCheck, Users, Undo2, Contact, Layers } from 'lucide-react'
 import {
   calcSummary,
   applyFilters,
@@ -39,6 +40,7 @@ import {
   updateGroup,
 } from '../services/api.js'
 import Header from '../components/Header.jsx'
+import MobileBottomNav from '../components/MobileBottomNav.jsx'
 import SummaryCards from '../components/SummaryCards.jsx'
 import TabNavigation from '../components/TabNavigation.jsx'
 import SeasonPicker from '../components/SeasonPicker.jsx'
@@ -76,6 +78,7 @@ export default function DashboardPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
+  const [undoAction, setUndoAction] = useState(null)
 
   const [activeTab, setActiveTab] = useState('active')
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
@@ -112,6 +115,13 @@ export default function DashboardPage() {
     if (!user) return
     loadAssignments()
   }, [user, loadAssignments])
+
+  useEffect(() => {
+    if (!undoAction?.expiresAt) return
+    const ms = Math.max(0, undoAction.expiresAt - Date.now())
+    const t = setTimeout(() => setUndoAction(null), ms)
+    return () => clearTimeout(t)
+  }, [undoAction])
 
   const loadSubcontractors = useCallback(async () => {
     if (!user) return
@@ -549,6 +559,7 @@ export default function DashboardPage() {
     setSaving(true)
     setError(null)
     setSuccessMessage(null)
+    setUndoAction(null)
     try {
       const result = await restoreSeason(seasonToRestore.seasonId)
       await loadAssignments()
@@ -561,6 +572,27 @@ export default function DashboardPage() {
       )
     } catch (err) {
       setError(err.message || 'Failed to restore season')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleUndoArchive() {
+    if (!undoAction?.seasonId || saving) return
+    setSaving(true)
+    setError(null)
+    try {
+      const result = await restoreSeason(undoAction.seasonId)
+      await loadAssignments()
+      setUndoAction(null)
+      setActiveTab('active')
+      setSelectedSeasonId(null)
+      setSuccessMessage(
+        result.message ||
+          `Undid archive — restored ${result.restoredCount} assignment(s).`
+      )
+    } catch (err) {
+      setError(err.message || 'Failed to undo')
     } finally {
       setSaving(false)
     }
@@ -602,6 +634,7 @@ export default function DashboardPage() {
     setSaving(true)
     setError(null)
     setSuccessMessage(null)
+    setUndoAction(null)
     try {
       const result = await resetSeason()
       await loadAssignments()
@@ -609,6 +642,11 @@ export default function DashboardPage() {
       setActiveTab('history')
       if (result.seasonId) {
         setSelectedSeasonId(result.seasonId)
+        setUndoAction({
+          seasonId: result.seasonId,
+          label: 'Undo close season',
+          expiresAt: Date.now() + 30_000,
+        })
       }
       setSuccessMessage(
         result.message ||
@@ -625,6 +663,7 @@ export default function DashboardPage() {
     setSaving(true)
     setError(null)
     setSuccessMessage(null)
+    setUndoAction(null)
     try {
       const result = await archiveSettled()
       await loadAssignments()
@@ -632,6 +671,13 @@ export default function DashboardPage() {
       // Stay on the current tab — unsettled assignments are still open here.
       if (result.seasonId) {
         setSelectedSeasonId(result.seasonId)
+        if ((result.archivedCount || 0) > 0) {
+          setUndoAction({
+            seasonId: result.seasonId,
+            label: 'Undo archive',
+            expiresAt: Date.now() + 30_000,
+          })
+        }
       }
       setSuccessMessage(
         result.message ||
@@ -697,7 +743,7 @@ export default function DashboardPage() {
   const currentProfitPreview = calcSummary(currentAssignments).totalExpectedProfit
 
   return (
-    <div className="app-shell">
+    <div className="app-shell with-mobile-nav">
       <Header
         assignments={assignments}
         currentCount={currentAssignments.length}
@@ -715,14 +761,33 @@ export default function DashboardPage() {
         )}
 
         {successMessage && (
-          <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-3 flex items-start justify-between gap-3">
-            <p className="text-sm text-emerald-800 dark:text-emerald-200">{successMessage}</p>
-            <button
-              onClick={() => setSuccessMessage(null)}
-              className="text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:underline shrink-0"
-            >
-              Dismiss
-            </button>
+          <div className="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-emerald-800 dark:text-emerald-200 min-w-0 flex-1">
+              {successMessage}
+            </p>
+            <div className="flex items-center gap-2 shrink-0">
+              {undoAction?.seasonId && (
+                <button
+                  type="button"
+                  onClick={handleUndoArchive}
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  <Undo2 size={13} />
+                  {undoAction.label || 'Undo'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSuccessMessage(null)
+                  setUndoAction(null)
+                }}
+                className="text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:underline"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
 
@@ -789,6 +854,13 @@ export default function DashboardPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to="/modules"
+                  className="sm:hidden flex items-center gap-2 px-3 py-2.5 text-sm font-semibold rounded-xl bg-[var(--color-bg-elevated)] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
+                >
+                  <Layers size={16} />
+                  Modules
+                </Link>
                 <button
                   onClick={() => {
                     setDirectoryTab('clients')
@@ -870,7 +942,7 @@ export default function DashboardPage() {
             </div>
 
             {!isHistoryTab && (
-              <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)]/80 dark:bg-slate-800/40 px-4 py-3 space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+              <div className="hidden sm:block rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)]/80 dark:bg-slate-800/40 px-4 py-3 space-y-1.5 text-xs text-slate-500 dark:text-slate-400">
                 <p>
                   <span className="font-semibold text-emerald-700 dark:text-emerald-400">Archive Settled:</span>{' '}
                   Only moves jobs that are Completed and fully paid (client + sub). Unpaid / pending stay in
@@ -902,6 +974,8 @@ export default function DashboardPage() {
           </>
         )}
       </main>
+
+      <MobileBottomNav />
 
       {showForm && (
         <AssignmentForm

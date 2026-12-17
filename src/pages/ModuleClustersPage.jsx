@@ -23,6 +23,7 @@ import {
 } from '../utils/helpers.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
+import MobileBottomNav from '../components/MobileBottomNav.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { LoadingState, ErrorBanner } from '../components/StatusMessages.jsx'
 
@@ -100,10 +101,20 @@ function ClientBlock({ client }) {
         <div className="px-4 sm:px-5 pb-4 pl-[3.25rem] sm:pl-[3.75rem] space-y-2 anim-fade">
           {client.assignments.map((a) => {
             const profit = calcProfit(a.clientPrice, a.subcontractorPrice)
+            const dueLeft = calcClientOwes(
+              a.clientPrice,
+              a.clientAdvance,
+              a.clientPaidStatus
+            )
+            const unpaid = dueLeft > 0
             return (
               <div
                 key={a.id}
-                className="rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] px-3.5 py-3"
+                className={`rounded-xl bg-[var(--color-bg)] border px-3.5 py-3 ${
+                  unpaid
+                    ? 'border-[color-mix(in_oklab,var(--color-danger)_40%,var(--color-line))]'
+                    : 'border-[var(--color-line)]'
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -119,15 +130,26 @@ function ClientBlock({ client }) {
                           : ''}
                     </p>
                   </div>
-                  <StatusPill status={a.assignmentStatus} />
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {unpaid && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border border-rose-500/30 bg-rose-500/12 text-rose-700 dark:text-rose-300">
+                        Unpaid
+                      </span>
+                    )}
+                    <StatusPill status={a.assignmentStatus} />
+                  </div>
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--color-mute)]">
                   <span>Client {formatCurrency(a.clientPrice)}</span>
-                  <span>
-                    Due left{' '}
-                    {formatCurrency(
-                      calcClientOwes(a.clientPrice, a.clientAdvance, a.clientPaidStatus)
-                    )}
+                  <span
+                    className={
+                      unpaid
+                        ? 'text-[var(--color-danger)] font-bold'
+                        : 'text-[var(--color-signal)] font-semibold'
+                    }
+                  >
+                    {unpaid ? 'Due left ' : 'Paid · '}
+                    {formatCurrency(dueLeft)}
                   </span>
                   <span
                     className={
@@ -337,7 +359,7 @@ export default function ModuleClustersPage() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell with-mobile-nav">
       <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-bg)_86%,transparent)] backdrop-blur-md">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -692,6 +714,8 @@ export default function ModuleClustersPage() {
           onConfirm={confirmDeleteSaved}
         />
       )}
+
+      <MobileBottomNav />
     </div>
   )
 }

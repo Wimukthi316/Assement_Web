@@ -1,21 +1,34 @@
+import { Link } from 'react-router-dom'
 import { formatCurrency } from '../utils/helpers.js'
 
-function Cell({ label, value, hint, tone = 'ink', className = '' }) {
+function Cell({ label, value, hint, tone = 'ink', className = '', to = null }) {
   const tones = {
     ink: 'text-[var(--color-ink)]',
     signal: 'text-[var(--color-signal)]',
     warn: 'text-[var(--color-warn)]',
     danger: 'text-[var(--color-danger)]',
   }
-  return (
-    <div className={`px-5 py-5 sm:px-6 min-w-0 ${className}`}>
+  const inner = (
+    <>
       <p className="label-caps !mb-3">{label}</p>
       <p className={`metric-value ${tones[tone] || tones.ink}`}>{value}</p>
       {hint && (
         <p className="mt-2 text-xs text-[var(--color-mute)] leading-snug">{hint}</p>
       )}
-    </div>
+    </>
   )
+  const base = `px-5 py-5 sm:px-6 min-w-0 block ${className}`
+  if (to) {
+    return (
+      <Link
+        to={to}
+        className={`${base} hover:bg-[color-mix(in_oklab,var(--color-ink)_3%,transparent)] transition-colors`}
+      >
+        {inner}
+      </Link>
+    )
+  }
+  return <div className={base}>{inner}</div>
 }
 
 /**
@@ -54,15 +67,17 @@ export default function SummaryCards({ summary, totalAssignments, scopeLabel = '
           className="anim-rise anim-rise-2"
           label="Clients owe"
           value={formatCurrency(pendingClientPayments)}
-          hint="After advances"
+          hint="Open balance sheet →"
           tone="warn"
+          to="/clients"
         />
         <Cell
           className="anim-rise anim-rise-3"
           label="You owe subs"
           value={formatCurrency(pendingSubPayments)}
-          hint="Unpaid payouts"
+          hint="Open payout queue →"
           tone="danger"
+          to="/payouts"
         />
       </div>
     </section>

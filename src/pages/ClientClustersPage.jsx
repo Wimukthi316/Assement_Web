@@ -14,6 +14,7 @@ import {
 import { fetchAssignments } from '../services/api.js'
 import {
   getClientClusters,
+  getClientBalanceSheet,
   formatDate,
   formatCurrency,
   calcProfit,
@@ -21,6 +22,7 @@ import {
 } from '../utils/helpers.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
+import MobileBottomNav from '../components/MobileBottomNav.jsx'
 import { LoadingState, ErrorBanner } from '../components/StatusMessages.jsx'
 
 const SCOPES = [
@@ -93,10 +95,20 @@ function ModuleBlock({ module }) {
         <div className="px-4 sm:px-5 pb-4 pl-[3.25rem] sm:pl-[3.75rem] space-y-2 anim-fade">
           {module.assignments.map((a) => {
             const profit = calcProfit(a.clientPrice, a.subcontractorPrice)
+            const dueLeft = calcClientOwes(
+              a.clientPrice,
+              a.clientAdvance,
+              a.clientPaidStatus
+            )
+            const unpaid = dueLeft > 0
             return (
               <div
                 key={`${a.id}-${module.moduleCode}`}
-                className="rounded-xl bg-[var(--color-bg)] border border-[var(--color-line)] px-3.5 py-3"
+                className={`rounded-xl bg-[var(--color-bg)] border px-3.5 py-3 ${
+                  unpaid
+                    ? 'border-[color-mix(in_oklab,var(--color-danger)_40%,var(--color-line))]'
+                    : 'border-[var(--color-line)]'
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -113,15 +125,26 @@ function ModuleBlock({ module }) {
                           : ''}
                     </p>
                   </div>
-                  <StatusPill status={a.assignmentStatus} />
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {unpaid && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border border-rose-500/30 bg-rose-500/12 text-rose-700 dark:text-rose-300">
+                        Unpaid
+                      </span>
+                    )}
+                    <StatusPill status={a.assignmentStatus} />
+                  </div>
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--color-mute)]">
                   <span>Client {formatCurrency(a.clientPrice)}</span>
-                  <span>
-                    Due left{' '}
-                    {formatCurrency(
-                      calcClientOwes(a.clientPrice, a.clientAdvance, a.clientPaidStatus)
-                    )}
+                  <span
+                    className={
+                      unpaid
+                        ? 'text-[var(--color-danger)] font-bold'
+                        : 'text-[var(--color-signal)] font-semibold'
+                    }
+                  >
+                    {unpaid ? 'Due left ' : 'Paid · '}
+                    {formatCurrency(dueLeft)}
                   </span>
                   <span
                     className={
@@ -182,10 +205,18 @@ export default function ClientClustersPage() {
     if (user) load()
   }, [user, load])
 
-  const clusters = useMemo(
-    () => getClientClusters(assignments, { scope, kind }),
-    [assignments, scope, kind]
-  )
+  const scopePool = useMemo(() => {
+    if (scope === 'current') return assignments.filter((a) => a.isArchived !== true)
+    if (scope === 'history') return assignments.filter((a) => a.isArchived === true)
+    return assignments
+  }, [assignments, scope])
+
+  const clusters = useMemo(() => {
+    return getClientClusters(assignments, { scope, kind }).map((c) => ({
+      ...c,
+      balance: getClientBalanceSheet(scopePool, c.clientName),
+    }))
+  }, [assignments, scope, kind, scopePool])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -228,8 +259,10 @@ export default function ClientClustersPage() {
     )
   }, [filtered, selectedName])
 
+  const balance = selected?.balance || null
+
   return (
-    <div className="app-shell">
+    <div className="app-shell with-mobile-nav">
       <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-bg)_86%,transparent)] backdrop-blur-md">
         <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -246,7 +279,7 @@ export default function ClientClustersPage() {
                   Client Clusters
                 </h1>
                 <p className="text-xs text-[var(--color-mute)] mt-1 truncate">
-                  Which modules belong to a client
+                  Modules + balance sheet per client
                 </p>
               </div>
             </div>
@@ -359,16 +392,22 @@ export default function ClientClustersPage() {
                       const active =
                         selectedName &&
                         c.clientName.toLowerCase() === selectedName.toLowerCase()
+                      const owes = c.balance?.remaining > 0
                       return (
                         <button
                           key={`chip-${key}`}
                           type="button"
                           onClick={() => setSelectedName(c.clientName)}
                           className={`shrink-0 px-3.5 py-2 rounded-xl text-sm font-semibold border transition-colors ${
-                            active ? 'chip-active' : 'chip-idle bg-[var(--color-bg-elevated)]'
+                            active
+                              ? 'chip-active'
+                              : owes
+                                ? 'bg-[var(--color-bg-elevated)] border-rose-500/40 text-[var(--color-ink)]'
+                                : 'chip-idle bg-[var(--color-bg-elevated)]'
                           }`}
                         >
                           {c.clientName}
+                          {owes ? ' · unpaid' : ''}
                         </button>
                       )
                     })}
@@ -406,9 +445,14 @@ export default function ClientClustersPage() {
                                   {c.clientName}
                                 </p>
                               </div>
-                              <p className="text-[11px] text-[var(--color-mute)] mt-1 pl-6">
+                              <p className="text-[11px] mt-1 pl-6 text-[var(--color-mute)]">
                                 {c.moduleCount} module{c.moduleCount !== 1 ? 's' : ''} ·{' '}
                                 {c.assignmentCount} job{c.assignmentCount !== 1 ? 's' : ''}
+                                {c.balance?.remaining > 0 ? (
+                                  <span className="text-[var(--color-danger)] font-bold">
+                                    {' · '}owes {formatCurrency(c.balance.remaining)}
+                                  </span>
+                                ) : null}
                               </p>
                             </button>
                           </li>
@@ -456,6 +500,62 @@ export default function ClientClustersPage() {
                           </div>
                         </div>
 
+                        {balance && balance.jobs > 0 && (
+                          <div className="relative mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] px-3 py-2.5 min-w-0">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-mute)]">
+                                Billed
+                              </p>
+                              <p className="text-sm font-bold tabular-nums text-[var(--color-ink)] mt-1 break-words">
+                                {formatCurrency(balance.billed)}
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] px-3 py-2.5 min-w-0">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-mute)]">
+                                Collected
+                              </p>
+                              <p className="text-sm font-bold tabular-nums text-[var(--color-signal)] mt-1 break-words">
+                                {formatCurrency(balance.collected)}
+                              </p>
+                            </div>
+                            <div
+                              className={`rounded-xl border bg-[var(--color-bg)] px-3 py-2.5 min-w-0 ${
+                                balance.remaining > 0
+                                  ? 'border-rose-500/40'
+                                  : 'border-[var(--color-line)]'
+                              }`}
+                            >
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-mute)]">
+                                Still owes
+                              </p>
+                              <p
+                                className={`text-sm font-bold tabular-nums mt-1 break-words ${
+                                  balance.remaining > 0
+                                    ? 'text-[var(--color-danger)]'
+                                    : 'text-[var(--color-ink)]'
+                                }`}
+                              >
+                                {formatCurrency(balance.remaining)}
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-bg)] px-3 py-2.5 min-w-0">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-mute)]">
+                                Exp. profit
+                              </p>
+                              <p className="text-sm font-bold tabular-nums text-[var(--color-ink)] mt-1 break-words">
+                                {formatCurrency(balance.expectedProfit)}
+                              </p>
+                            </div>
+                            {balance.unpaidJobs > 0 && (
+                              <p className="col-span-2 sm:col-span-4 text-[11px] text-[var(--color-mute)]">
+                                Balance for billing client only · {balance.unpaidJobs} unpaid job
+                                {balance.unpaidJobs !== 1 ? 's' : ''} · advances{' '}
+                                {formatCurrency(balance.advances)}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
                         {selected.modules.length > 0 && (
                           <div className="relative mt-4 flex flex-wrap gap-1.5">
                             {selected.modules.map((m) => (
@@ -498,6 +598,8 @@ export default function ClientClustersPage() {
           </>
         )}
       </main>
+
+      <MobileBottomNav />
     </div>
   )
 }

@@ -7,6 +7,7 @@ import AnalyticsPage from './pages/AnalyticsPage.jsx'
 import ModuleClustersPage from './pages/ModuleClustersPage.jsx'
 import ClientClustersPage from './pages/ClientClustersPage.jsx'
 import GroupClustersPage from './pages/GroupClustersPage.jsx'
+import SubPayoutPage from './pages/SubPayoutPage.jsx'
 import PrintSeasonPage from './pages/PrintSeasonPage.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import PublicRoute from './components/PublicRoute.jsx'
@@ -59,6 +60,14 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <GroupClustersPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/payouts"
+        element={
+          <ProtectedRoute>
+            <SubPayoutPage />
           </ProtectedRoute>
         }
       />
