@@ -80,3 +80,33 @@ export function sanitizeAssignment(doc) {
   const { _id, ...rest } = doc
   return rest
 }
+
+let indexesEnsured = false
+
+/** Best-effort indexes (safe to call on every cold start). */
+export async function ensureAssignmentIndexes() {
+  if (indexesEnsured) return
+  try {
+    const assignments = await getAssignmentsCollection()
+    await Promise.all([
+      assignments.createIndex({ userId: 1, id: 1 }, { unique: true }),
+      assignments.createIndex({ userId: 1, isArchived: 1, seasonId: 1 }),
+      assignments.createIndex({ userId: 1, createdAt: -1 }),
+    ])
+
+    const [subs, clients, modules] = await Promise.all([
+      getSubcontractorsCollection(),
+      getClientsCollection(),
+      getModulesCollection(),
+    ])
+    await Promise.all([
+      subs.createIndex({ userId: 1, name: 1 }),
+      clients.createIndex({ userId: 1, name: 1 }),
+      modules.createIndex({ userId: 1, name: 1 }),
+    ])
+    indexesEnsured = true
+  } catch (error) {
+    // Don't block requests if index creation races or lacks privileges.
+    console.warn('ensureAssignmentIndexes:', error.message)
+  }
+}

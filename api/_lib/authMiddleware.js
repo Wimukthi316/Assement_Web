@@ -28,10 +28,28 @@ export async function verifyAuth(req, res) {
 
   try {
     const decoded = await admin.auth().verifyIdToken(token)
-    return {
+    const user = {
       uid: decoded.uid,
       email: decoded.email || null,
     }
+
+    // Optional private-app allowlist (comma-separated UIDs and/or emails).
+    const allowlist = (process.env.ALLOWED_USERS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+    if (allowlist.length > 0) {
+      const uidOk = allowlist.includes(String(user.uid).toLowerCase())
+      const emailOk = user.email
+        ? allowlist.includes(String(user.email).toLowerCase())
+        : false
+      if (!uidOk && !emailOk) {
+        sendJson(res, 403, { error: 'Access restricted for this account' })
+        return null
+      }
+    }
+
+    return user
   } catch (error) {
     console.error('Token verification failed:', error.message)
     sendJson(res, 401, { error: 'Unauthorized: Invalid or expired token' })

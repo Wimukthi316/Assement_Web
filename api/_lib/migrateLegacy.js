@@ -17,21 +17,22 @@ export async function migrateLegacyRecordsToUser(userId) {
   }
 
   const targetUid = process.env.LEGACY_MIGRATION_TARGET_UID
-  const autoMigrate = process.env.AUTO_MIGRATE_LEGACY === 'true'
 
-  if (targetUid && targetUid !== userId) {
+  // Hard requirement: never let a random signed-in user claim orphans.
+  if (!targetUid) {
+    return {
+      migrated: 0,
+      legacyCount,
+      message:
+        'LEGACY_MIGRATION_TARGET_UID must be set before legacy records can be claimed',
+    }
+  }
+
+  if (targetUid !== userId) {
     return {
       migrated: 0,
       legacyCount,
       message: 'Legacy migration is restricted to the designated account owner',
-    }
-  }
-
-  if (!targetUid && !autoMigrate) {
-    return {
-      migrated: 0,
-      legacyCount,
-      message: 'Set LEGACY_MIGRATION_TARGET_UID or enable AUTO_MIGRATE_LEGACY',
     }
   }
 
@@ -48,6 +49,12 @@ export async function migrateLegacyRecordsToUser(userId) {
 
 export async function autoMigrateLegacyIfConfigured(userId) {
   if (process.env.AUTO_MIGRATE_LEGACY !== 'true') {
+    return { migrated: 0 }
+  }
+  if (!process.env.LEGACY_MIGRATION_TARGET_UID) {
+    console.warn(
+      'AUTO_MIGRATE_LEGACY is true but LEGACY_MIGRATION_TARGET_UID is unset — skipping auto-migrate'
+    )
     return { migrated: 0 }
   }
 

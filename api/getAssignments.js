@@ -1,5 +1,9 @@
 import { withAuth } from './_lib/authMiddleware.js'
-import { getAssignmentsCollection, sanitizeAssignment } from './_lib/mongodb.js'
+import {
+  getAssignmentsCollection,
+  sanitizeAssignment,
+  ensureAssignmentIndexes,
+} from './_lib/mongodb.js'
 import { autoMigrateLegacyIfConfigured } from './_lib/migrateLegacy.js'
 
 async function handler(req, res) {
@@ -8,6 +12,7 @@ async function handler(req, res) {
   }
 
   try {
+    await ensureAssignmentIndexes()
     await autoMigrateLegacyIfConfigured(req.user.uid)
 
     const collection = await getAssignmentsCollection()

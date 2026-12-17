@@ -41,7 +41,7 @@ async function handler(req, res) {
       return res.status(404).json({ error: 'No archived assignments found for this season' })
     }
 
-    const currentCount = await collection.countDocuments({
+    const previousCurrentCount = await collection.countDocuments({
       userId: req.user.uid,
       $or: [{ isArchived: { $ne: true } }, { isArchived: { $exists: false } }],
     })
@@ -56,15 +56,18 @@ async function handler(req, res) {
       },
     })
 
+    const currentCountAfter = previousCurrentCount + result.modifiedCount
+
     return res.status(200).json({
       success: true,
       seasonId,
       restoredCount: result.modifiedCount,
-      currentCount,
-      merged: currentCount > 0,
+      previousCurrentCount,
+      currentCount: currentCountAfter,
+      merged: previousCurrentCount > 0,
       message:
-        currentCount > 0
-          ? `Restored ${result.modifiedCount} assignment(s) into the current season. Your existing ${currentCount} current assignment(s) were kept.`
+        previousCurrentCount > 0
+          ? `Restored ${result.modifiedCount} assignment(s) into the current season. Your existing ${previousCurrentCount} current assignment(s) were kept.`
           : `Restored ${result.modifiedCount} assignment(s) to the current season. Nothing was deleted.`,
     })
   } catch (error) {

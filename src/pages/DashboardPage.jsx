@@ -301,13 +301,49 @@ export default function DashboardPage() {
     setSaving(true)
     setError(null)
     try {
-      const exists = assignments.some((a) => a.id === record.id)
-      const payload = exists
-        ? record
-        : { ...record, isArchived: false, archivedAt: null, seasonId: null }
-      const saved = exists
-        ? await updateAssignment(payload)
-        : await createAssignment(payload)
+      const exists = Boolean(record?.id && assignments.some((a) => a.id === record.id))
+      let saved
+      if (exists) {
+        // Allowlisted fields only — server ignores archive/season/userId.
+        const {
+          id,
+          dateReceived,
+          clientName,
+          moduleCode,
+          assignmentNumber,
+          dueDate,
+          clientPrice,
+          clientAdvance,
+          clientPaidStatus,
+          subcontractorIsSelf,
+          subcontractorName,
+          subcontractorPrice,
+          subcontractorPaidStatus,
+          subcontractorPaidAt,
+          assignmentStatus,
+          notes,
+        } = record
+        saved = await updateAssignment({
+          id,
+          dateReceived,
+          clientName,
+          moduleCode,
+          assignmentNumber,
+          dueDate,
+          clientPrice,
+          clientAdvance,
+          clientPaidStatus,
+          subcontractorIsSelf,
+          subcontractorName,
+          subcontractorPrice,
+          subcontractorPaidStatus,
+          subcontractorPaidAt,
+          assignmentStatus,
+          notes,
+        })
+      } else {
+        saved = await createAssignment(record)
+      }
 
       setAssignments((prev) => {
         if (exists) {
@@ -338,10 +374,10 @@ export default function DashboardPage() {
     if (field !== 'clientPaidStatus' && field !== 'subcontractorPaidStatus') return
 
     const nextValue = !assignment[field]
+    // Patch only the payment fields — never resend the full stale document.
     const payload = {
-      ...assignment,
+      id: assignment.id,
       [field]: nextValue,
-      updatedAt: new Date().toISOString(),
     }
 
     if (field === 'subcontractorPaidStatus') {
@@ -480,15 +516,33 @@ export default function DashboardPage() {
   }
 
   async function handleImport(data) {
-    if (!window.confirm(`Import ${data.length} records? This will REPLACE all current data.`)) {
+    const historyCount = assignments.filter((a) => a.isArchived === true).length
+    const warn =
+      `Import ${data.length} record(s)?\n\n` +
+      `This REPLACES your entire database for this account — current season AND History` +
+      (historyCount > 0 ? ` (${historyCount} archived assignment(s)).` : '.') +
+      `\n\nTip: use Export first. Export now includes History.`
+    if (!window.confirm(warn)) {
       return
     }
 
     setSaving(true)
     setError(null)
+    setSuccessMessage(null)
     try {
-      const imported = await importAssignments(data)
+      const result = await importAssignments(data)
+      const imported = Array.isArray(result)
+        ? result
+        : Array.isArray(result?.assignments)
+          ? result.assignments
+          : []
       setAssignments(imported)
+      const skipped = result?.skipped?.length || 0
+      setSuccessMessage(
+        skipped > 0
+          ? `Imported ${imported.length} assignment(s). Skipped ${skipped} invalid row(s).`
+          : `Imported ${imported.length} assignment(s).`
+      )
     } catch (err) {
       setError(err.message || 'Failed to import assignments')
     } finally {
@@ -512,7 +566,8 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
       <Header
-        assignments={currentAssignments}
+        assignments={assignments}
+        currentCount={currentAssignments.length}
         onImport={handleImport}
         disabled={loading || saving}
       />

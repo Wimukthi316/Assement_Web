@@ -5,7 +5,12 @@ import { useState, useRef } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 
-export default function Header({ assignments, onImport, disabled = false }) {
+export default function Header({
+  assignments,
+  currentCount = null,
+  onImport,
+  disabled = false,
+}) {
   const { user, logout } = useAuth()
   const [showExportMenu, setShowExportMenu] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -52,7 +57,9 @@ export default function Header({ assignments, onImport, disabled = false }) {
               AssignTrack
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-none mt-0.5">
-              {assignments.length} record{assignments.length !== 1 ? 's' : ''}
+              {currentCount != null
+                ? `${currentCount} open · ${assignments.length} total`
+                : `${assignments.length} record${assignments.length !== 1 ? 's' : ''}`}
             </p>
           </div>
         </div>
@@ -112,6 +119,7 @@ export default function Header({ assignments, onImport, disabled = false }) {
                   >
                     <FileJson size={15} className="text-indigo-500" />
                     Export as JSON
+                    <span className="ml-auto text-[10px] text-slate-400">all seasons</span>
                   </button>
                   <button
                     onClick={() => { exportCSV(assignments); setShowExportMenu(false) }}
@@ -119,6 +127,7 @@ export default function Header({ assignments, onImport, disabled = false }) {
                   >
                     <FileText size={15} className="text-emerald-500" />
                     Export as CSV
+                    <span className="ml-auto text-[10px] text-slate-400">all seasons</span>
                   </button>
                 </div>
               </>

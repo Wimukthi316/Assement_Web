@@ -303,6 +303,10 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
   const urgent = highlightUrgent && isUrgentWarning(a.dueDate, a.assignmentStatus)
   const isSelfAssigned = a.subcontractorIsSelf === true
   const hasNoSubName = !(a.subcontractorName || '').trim()
+  const subPrice = parseFloat(a.subcontractorPrice) || 0
+  // True "no sub payout" rows: ME, or empty name with no price.
+  // Priced-but-unnamed rows can still be marked paid (settlement treats them as unpaid).
+  const subPaymentLocked = isSelfAssigned || (hasNoSubName && subPrice <= 0)
   const profit = calcProfit(
     a.clientPrice,
     isSelfAssigned ? 0 : a.subcontractorPrice
@@ -428,9 +432,9 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
                 label={a.subcontractorPaidStatus ? 'Paid' : 'Unpaid'}
                 kind="sub"
                 paidAt={a.subcontractorPaidAt}
-                disabled={isToggling || hasNoSubName}
+                disabled={isToggling || subPaymentLocked}
                 onToggle={
-                  onTogglePayment && !hasNoSubName
+                  onTogglePayment && !subPaymentLocked
                     ? (extras) => onTogglePayment(a, 'subcontractorPaidStatus', extras)
                     : undefined
                 }

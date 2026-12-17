@@ -1,5 +1,6 @@
 import { withAuth } from './_lib/authMiddleware.js'
 import { getAssignmentsCollection, sanitizeAssignment } from './_lib/mongodb.js'
+import { pickAllowedUpdates, sanitizeUpdates } from './_lib/assignmentRecord.js'
 
 async function handler(req, res) {
   if (req.method !== 'PUT' && req.method !== 'PATCH') {
@@ -7,54 +8,35 @@ async function handler(req, res) {
   }
 
   try {
-    const body = req.body
+    const body = req.body || {}
 
     if (!body?.id) {
       return res.status(400).json({ error: 'Assignment ID is required' })
     }
 
-    const { id, _id, userId: _ignoredUserId, ...updates } = body
-    updates.updatedAt = new Date().toISOString()
-
-    if (updates.clientPrice !== undefined) {
-      updates.clientPrice = parseFloat(updates.clientPrice) || 0
-    }
-    if (updates.clientAdvance !== undefined) {
-      updates.clientAdvance = parseFloat(updates.clientAdvance) || 0
-    }
-    if (updates.subcontractorPrice !== undefined) {
-      updates.subcontractorPrice = parseFloat(updates.subcontractorPrice) || 0
-    }
-    if (updates.clientPaidStatus !== undefined) {
-      updates.clientPaidStatus = Boolean(updates.clientPaidStatus)
-    }
-    if (updates.subcontractorPaidStatus !== undefined) {
-      updates.subcontractorPaidStatus = Boolean(updates.subcontractorPaidStatus)
-      // Keep paid-at in sync: set when marking paid, clear when unpaid.
-      if (!updates.subcontractorPaidStatus) {
-        updates.subcontractorPaidAt = null
-      } else if (updates.subcontractorPaidAt === undefined) {
-        updates.subcontractorPaidAt = new Date().toISOString()
-      }
+    const id = body.id
+    const picked = pickAllowedUpdates(body)
+    if (Object.keys(picked).length === 0) {
+      return res.status(400).json({ error: 'No valid fields to update' })
     }
 
-    if (updates.subcontractorPaidAt !== undefined && updates.subcontractorPaidAt !== null) {
-      const parsed = new Date(updates.subcontractorPaidAt)
-      updates.subcontractorPaidAt = isNaN(parsed) ? null : parsed.toISOString()
-    }
-
-    // Self-assigned ("ME"): owner keeps full profit and owes no payout, so the
-    // subcontractor side is always a settled, zero-cost state.
-    if (updates.subcontractorIsSelf !== undefined) {
-      updates.subcontractorIsSelf = Boolean(updates.subcontractorIsSelf)
-      if (updates.subcontractorIsSelf) {
-        updates.subcontractorPrice = 0
-        updates.subcontractorPaidStatus = true
-        updates.subcontractorPaidAt = updates.subcontractorPaidAt || new Date().toISOString()
-      }
-    }
+    const updates = sanitizeUpdates(picked)
 
     const collection = await getAssignmentsCollection()
+
+    // If only advance was sent, clamp against existing price when needed.
+    if (updates.clientAdvance !== undefined && updates.clientPrice === undefined) {
+      const existing = await collection.findOne(
+        { id, userId: req.user.uid },
+        { projection: { clientPrice: 1 } }
+      )
+      if (!existing) {
+        return res.status(404).json({ error: 'Assignment not found' })
+      }
+      const price = parseFloat(existing.clientPrice) || 0
+      if (updates.clientAdvance > price) updates.clientAdvance = price
+    }
+
     const result = await collection.findOneAndUpdate(
       { id, userId: req.user.uid },
       { $set: updates },

@@ -4,10 +4,10 @@ import {
   getSettlementStats,
   getSubcontractorSettlement,
   BLOCKER_LABELS,
-} from '../../api/_lib/settlement.js'
+} from '../../shared/settlement.js'
 
-// Settlement rules live in api/_lib/settlement.js so the API applies the exact
-// same definition of "settled" that the dashboard previews.
+// Settlement rules live in shared/settlement.js so API + UI stay in sync
+// without the Vite client importing through the /api proxy path.
 export {
   isSettledAssignment,
   getSettlementBlockers,
@@ -125,13 +125,15 @@ export function calcClientOwes(clientPrice, clientAdvance, clientPaidStatus) {
 export function calcSummary(assignments) {
   return assignments.reduce(
     (acc, a) => {
-      const profit = calcProfit(a.clientPrice, a.subcontractorPrice)
+      const isSelf = getSubcontractorSettlement(a) === 'self'
+      const subPrice = isSelf ? 0 : a.subcontractorPrice
+      const profit = calcProfit(a.clientPrice, subPrice)
       acc.totalExpectedProfit += profit
       if (a.clientPaidStatus) acc.totalRealizedProfit += profit
       if (!a.clientPaidStatus) {
         acc.pendingClientPayments += calcClientOwes(a.clientPrice, a.clientAdvance, a.clientPaidStatus)
       }
-      if (!a.subcontractorPaidStatus) {
+      if (getSubcontractorSettlement(a) === 'unpaid') {
         acc.pendingSubPayments += parseFloat(a.subcontractorPrice) || 0
       }
       return acc
@@ -357,26 +359,36 @@ export function exportJSON(assignments) {
 export function exportCSV(assignments) {
   const headers = [
     'ID', 'Date Received', 'Client Name', 'Module Code', 'Assignment No.', 'Due Date',
-    'Client Price', 'Client Advance', 'Client Paid', 'Subcontractor Name', 'Sub Price',
-    'Sub Paid', 'Status', 'Profit', 'Notes',
+    'Client Price', 'Client Advance', 'Client Paid', 'Subcontractor Name', 'Sub Is Self',
+    'Sub Price', 'Sub Paid', 'Sub Paid At', 'Status', 'Profit', 'Notes',
+    'Is Archived', 'Archived At', 'Season ID',
   ]
-  const rows = assignments.map((a) => [
-    a.id,
-    a.dateReceived,
-    `"${(a.clientName || '').replace(/"/g, '""')}"`,
-    a.moduleCode,
-    `"${(a.assignmentNumber || '').replace(/"/g, '""')}"`,
-    a.dueDate,
-    a.clientPrice ?? 0,
-    a.clientAdvance ?? 0,
-    a.clientPaidStatus ? 'Yes' : 'No',
-    `"${(a.subcontractorName || '').replace(/"/g, '""')}"`,
-    a.subcontractorPrice ?? 0,
-    a.subcontractorPaidStatus ? 'Yes' : 'No',
-    a.assignmentStatus,
-    calcProfit(a.clientPrice, a.subcontractorPrice).toFixed(2),
-    `"${(a.notes || '').replace(/"/g, '""')}"`,
-  ])
+  const rows = assignments.map((a) => {
+    const isSelf = a.subcontractorIsSelf === true || getSubcontractorSettlement(a) === 'self'
+    const profit = calcProfit(a.clientPrice, isSelf ? 0 : a.subcontractorPrice)
+    return [
+      a.id,
+      a.dateReceived,
+      `"${(a.clientName || '').replace(/"/g, '""')}"`,
+      a.moduleCode,
+      `"${(a.assignmentNumber || '').replace(/"/g, '""')}"`,
+      a.dueDate,
+      a.clientPrice ?? 0,
+      a.clientAdvance ?? 0,
+      a.clientPaidStatus ? 'Yes' : 'No',
+      `"${(a.subcontractorName || '').replace(/"/g, '""')}"`,
+      a.subcontractorIsSelf ? 'Yes' : 'No',
+      isSelf ? 0 : (a.subcontractorPrice ?? 0),
+      a.subcontractorPaidStatus ? 'Yes' : 'No',
+      a.subcontractorPaidAt || '',
+      a.assignmentStatus,
+      profit.toFixed(2),
+      `"${(a.notes || '').replace(/"/g, '""')}"`,
+      a.isArchived ? 'Yes' : 'No',
+      a.archivedAt || '',
+      a.seasonId || '',
+    ]
+  })
   const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
   const blob = new Blob([csv], { type: 'text/csv' })
   const url = URL.createObjectURL(blob)
