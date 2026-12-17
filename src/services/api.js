@@ -131,3 +131,28 @@ export async function deleteSubcontractor(id) {
     method: 'DELETE',
   })
 }
+
+// --- Clients (saved "address book" of names) ---
+export async function fetchClients() {
+  return request('/clients')
+}
+
+export async function createClient(name) {
+  return request('/clients', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  })
+}
+
+export async function updateClient(id, name) {
+  return request('/clients', {
+    method: 'PUT',
+    body: JSON.stringify({ id, name }),
+  })
+}
+
+export async function deleteClient(id) {
+  return request(`/clients?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

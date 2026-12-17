@@ -320,7 +320,7 @@ export function exportJSON(assignments) {
 
 export function exportCSV(assignments) {
   const headers = [
-    'ID', 'Date Received', 'Client Name', 'Module Code', 'Due Date',
+    'ID', 'Date Received', 'Client Name', 'Module Code', 'Assignment No.', 'Due Date',
     'Client Price', 'Client Advance', 'Client Paid', 'Subcontractor Name', 'Sub Price',
     'Sub Paid', 'Status', 'Profit', 'Notes',
   ]
@@ -329,6 +329,7 @@ export function exportCSV(assignments) {
     a.dateReceived,
     `"${(a.clientName || '').replace(/"/g, '""')}"`,
     a.moduleCode,
+    `"${(a.assignmentNumber || '').replace(/"/g, '""')}"`,
     a.dueDate,
     a.clientPrice ?? 0,
     a.clientAdvance ?? 0,
@@ -411,6 +412,7 @@ export function applyFilters(assignments, filters, sortConfig, activeTab = 'acti
       (a) =>
         (a.clientName || '').toLowerCase().includes(q) ||
         (a.moduleCode || '').toLowerCase().includes(q) ||
+        (a.assignmentNumber || '').toLowerCase().includes(q) ||
         (a.subcontractorName || '').toLowerCase().includes(q) ||
         (a.notes || '').toLowerCase().includes(q)
     )

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { Plus, RotateCcw, PackageCheck, Users, Undo2 } from 'lucide-react'
+import { Plus, RotateCcw, PackageCheck, Users, Undo2, Contact } from 'lucide-react'
 import {
   calcSummary,
   applyFilters,
@@ -26,6 +26,10 @@ import {
   createSubcontractor,
   updateSubcontractor,
   deleteSubcontractor,
+  fetchClients,
+  createClient,
+  updateClient,
+  deleteClient,
 } from '../services/api.js'
 import Header from '../components/Header.jsx'
 import SummaryCards from '../components/SummaryCards.jsx'
@@ -35,6 +39,7 @@ import FilterBar from '../components/FilterBar.jsx'
 import AssignmentTable from '../components/AssignmentTable.jsx'
 import AssignmentForm from '../components/AssignmentForm.jsx'
 import SubcontractorManager from '../components/SubcontractorManager.jsx'
+import ClientManager from '../components/ClientManager.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { LoadingState, ErrorBanner } from '../components/StatusMessages.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -53,7 +58,9 @@ export default function DashboardPage() {
   const selfName = user?.displayName || user?.email?.split('@')[0] || 'Me'
   const [assignments, setAssignments] = useState([])
   const [subcontractors, setSubcontractors] = useState([])
+  const [clients, setClients] = useState([])
   const [showSubManager, setShowSubManager] = useState(false)
+  const [showClientManager, setShowClientManager] = useState(false)
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -106,10 +113,21 @@ export default function DashboardPage() {
     }
   }, [user])
 
+  const loadClients = useCallback(async () => {
+    if (!user) return
+    try {
+      const data = await fetchClients()
+      setClients(Array.isArray(data) ? data : [])
+    } catch {
+      // Non-fatal: dropdown still works with inline add.
+    }
+  }, [user])
+
   useEffect(() => {
     if (!user) return
     loadSubcontractors()
-  }, [user, loadSubcontractors])
+    loadClients()
+  }, [user, loadSubcontractors, loadClients])
 
   const handleCreateSubcontractor = useCallback(async (name) => {
     const created = await createSubcontractor(name)
@@ -138,6 +156,34 @@ export default function DashboardPage() {
   const handleDeleteSubcontractor = useCallback(async (id) => {
     await deleteSubcontractor(id)
     setSubcontractors((prev) => prev.filter((s) => s.id !== id))
+  }, [])
+
+  const handleCreateClient = useCallback(async (name) => {
+    const created = await createClient(name)
+    setClients((prev) => {
+      if (prev.some((c) => c.id === created.id)) return prev
+      return [...prev, created].sort((a, b) => a.name.localeCompare(b.name))
+    })
+    return created
+  }, [])
+
+  const handleUpdateClient = useCallback(async (id, name) => {
+    const updated = await updateClient(id, name)
+    const { assignmentsUpdated = 0, ...record } = updated
+    setClients((prev) =>
+      [...prev.map((c) => (c.id === id ? { ...c, ...record } : c))].sort((a, b) =>
+        a.name.localeCompare(b.name)
+      )
+    )
+    if (assignmentsUpdated > 0) {
+      await loadAssignments()
+    }
+    return updated
+  }, [loadAssignments])
+
+  const handleDeleteClient = useCallback(async (id) => {
+    await deleteClient(id)
+    setClients((prev) => prev.filter((c) => c.id !== id))
   }, [])
 
   useEffect(() => {
@@ -502,6 +548,18 @@ export default function DashboardPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
+                  onClick={() => setShowClientManager(true)}
+                  disabled={saving}
+                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  title="Manage your saved client names"
+                >
+                  <Contact size={16} />
+                  <span className="hidden sm:inline">Clients</span>
+                  <span className="min-w-[1.25rem] px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">
+                    {clients.length}
+                  </span>
+                </button>
+                <button
                   onClick={() => setShowSubManager(true)}
                   disabled={saving}
                   className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -588,9 +646,21 @@ export default function DashboardPage() {
           onSave={handleSave}
           onClose={closeForm}
           saving={saving}
+          clients={clients}
+          onCreateClient={handleCreateClient}
           subcontractors={subcontractors}
           onCreateSubcontractor={handleCreateSubcontractor}
           selfName={selfName}
+        />
+      )}
+
+      {showClientManager && (
+        <ClientManager
+          clients={clients}
+          onCreate={handleCreateClient}
+          onUpdate={handleUpdateClient}
+          onDelete={handleDeleteClient}
+          onClose={() => setShowClientManager(false)}
         />
       )}
 

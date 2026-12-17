@@ -16,6 +16,9 @@ async function handler(req, res) {
     if (!body?.moduleCode?.trim()) {
       return res.status(400).json({ error: 'Module code is required' })
     }
+    if (!body?.assignmentNumber?.trim()) {
+      return res.status(400).json({ error: 'Assignment number is required' })
+    }
     if (!body?.dueDate) {
       return res.status(400).json({ error: 'Due date is required' })
     }
@@ -31,6 +34,7 @@ async function handler(req, res) {
       dateReceived: body.dateReceived || '',
       clientName: body.clientName.trim(),
       moduleCode: body.moduleCode.trim(),
+      assignmentNumber: body.assignmentNumber.trim(),
       dueDate: body.dueDate,
       clientPrice: parseFloat(body.clientPrice) || 0,
       clientAdvance: parseFloat(body.clientAdvance) || 0,

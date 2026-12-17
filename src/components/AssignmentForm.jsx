@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
 import { X, Save, Plus, Calculator, UserCheck } from 'lucide-react'
-import { generateId, calcProfit, formatCurrency } from '../utils/helpers.js'
+import { generateId, calcProfit, calcClientOwes, formatCurrency } from '../utils/helpers.js'
 import SubcontractorSelect from './SubcontractorSelect.jsx'
+import ClientSelect from './ClientSelect.jsx'
 
 const EMPTY_FORM = {
   dateReceived: '',
   clientName: '',
   moduleCode: '',
+  assignmentNumber: '',
   dueDate: '',
   clientPrice: '',
   clientAdvance: '',
@@ -94,6 +96,8 @@ export default function AssignmentForm({
   onSave,
   onClose,
   saving = false,
+  clients = [],
+  onCreateClient,
   subcontractors = [],
   onCreateSubcontractor,
   selfName = 'Me',
@@ -125,12 +129,18 @@ export default function AssignmentForm({
     const errs = {}
     if (!form.clientName.trim()) errs.clientName = 'Required'
     if (!form.moduleCode.trim()) errs.moduleCode = 'Required'
+    if (!form.assignmentNumber.trim()) errs.assignmentNumber = 'Required'
     if (!form.dueDate) errs.dueDate = 'Required'
     if (form.clientPrice !== '' && isNaN(Number(form.clientPrice))) {
       errs.clientPrice = 'Must be a number'
     }
     if (form.clientAdvance !== '' && isNaN(Number(form.clientAdvance))) {
       errs.clientAdvance = 'Must be a number'
+    }
+    const price = parseFloat(form.clientPrice) || 0
+    const advance = parseFloat(form.clientAdvance) || 0
+    if (form.clientAdvance !== '' && advance > price && price > 0) {
+      errs.clientAdvance = 'Advance cannot be more than client price'
     }
     if (form.subcontractorPrice !== '' && isNaN(Number(form.subcontractorPrice))) {
       errs.subcontractorPrice = 'Must be a number'
@@ -149,6 +159,9 @@ export default function AssignmentForm({
     const record = {
       ...form,
       id: isEdit ? form.id : generateId(),
+      clientName: form.clientName.trim(),
+      moduleCode: form.moduleCode.trim(),
+      assignmentNumber: form.assignmentNumber.trim(),
       clientPrice: form.clientPrice === '' ? 0 : parseFloat(form.clientPrice) || 0,
       clientAdvance: form.clientAdvance === '' ? 0 : parseFloat(form.clientAdvance) || 0,
       subcontractorIsSelf: isSelf,
@@ -172,6 +185,12 @@ export default function AssignmentForm({
   const isBusy = saving || submitting
 
   const profit = calcProfit(form.clientPrice, form.subcontractorPrice)
+  const remainingDue = calcClientOwes(
+    form.clientPrice,
+    form.clientAdvance,
+    form.clientPaidStatus
+  )
+  const hasAdvance = (parseFloat(form.clientAdvance) || 0) > 0
   const profitColor =
     profit > 0
       ? 'text-emerald-600 dark:text-emerald-400'
@@ -225,11 +244,12 @@ export default function AssignmentForm({
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Client Name" required>
-                  <input
-                    className={`${inputClass} ${errors.clientName ? 'border-rose-400 focus:ring-rose-500/50' : ''}`}
-                    placeholder="John Smith"
+                  <ClientSelect
                     value={form.clientName}
-                    onChange={(e) => set('clientName', e.target.value)}
+                    clients={clients}
+                    onCreate={onCreateClient}
+                    hasError={Boolean(errors.clientName)}
+                    onChange={(name) => set('clientName', name)}
                   />
                   {errors.clientName && (
                     <p className="text-xs text-rose-500 mt-1">{errors.clientName}</p>
@@ -239,13 +259,28 @@ export default function AssignmentForm({
                 <Field label="Module Code" required>
                   <input
                     className={`${inputClass} ${errors.moduleCode ? 'border-rose-400 focus:ring-rose-500/50' : ''}`}
-                    placeholder="CS101"
+                    placeholder="Research Methodology001"
                     value={form.moduleCode}
                     onChange={(e) => set('moduleCode', e.target.value)}
                   />
                   {errors.moduleCode && (
                     <p className="text-xs text-rose-500 mt-1">{errors.moduleCode}</p>
                   )}
+                </Field>
+
+                <Field label="Assignment No." required>
+                  <input
+                    className={`${inputClass} ${errors.assignmentNumber ? 'border-rose-400 focus:ring-rose-500/50' : ''}`}
+                    placeholder="e.g. Assignment 01"
+                    value={form.assignmentNumber}
+                    onChange={(e) => set('assignmentNumber', e.target.value)}
+                  />
+                  {errors.assignmentNumber && (
+                    <p className="text-xs text-rose-500 mt-1">{errors.assignmentNumber}</p>
+                  )}
+                  <p className="text-[11px] text-slate-400 mt-1.5">
+                    Which assignment for this module — Assignment 01, 02, …
+                  </p>
                 </Field>
 
                 <Field label="Date Received">
@@ -317,6 +352,13 @@ export default function AssignmentForm({
                   {errors.clientAdvance && (
                     <p className="text-xs text-rose-500 mt-1">{errors.clientAdvance}</p>
                   )}
+                  {hasAdvance && !errors.clientAdvance && (
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1.5 font-medium">
+                      {form.clientPaidStatus
+                        ? 'Fully paid — remaining due is LKR 0.00'
+                        : `Remaining due after advance: ${formatCurrency(remainingDue)}`}
+                    </p>
+                  )}
                 </Field>
 
                 <Field label="Client Payment Status">
@@ -325,7 +367,8 @@ export default function AssignmentForm({
                     onChange={(paid) => set('clientPaidStatus', paid)}
                   />
                   <p className="text-[11px] text-slate-400 mt-1.5">
-                    Default is Unpaid. Tap Paid only after the client has paid.
+                    Default is Unpaid. Advance reduces what the client still owes.
+                    Tap Paid only after the full balance is paid.
                   </p>
                 </Field>
               </div>

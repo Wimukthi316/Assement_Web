@@ -3,6 +3,7 @@ import {
   formatDate,
   formatCurrency,
   calcProfit,
+  calcClientOwes,
   isOverdue,
   isDueToday,
   isUrgentWarning,
@@ -194,9 +195,15 @@ function RowExpandedDetails({ a }) {
             <p className="text-slate-700 dark:text-slate-200">{formatDate(a.dateReceived) || '—'}</p>
           </div>
           <div>
+            <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-0.5">Assignment No.</p>
+            <p className="text-slate-700 dark:text-slate-200">{a.assignmentNumber?.trim() || '—'}</p>
+          </div>
+          <div>
             <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-0.5">Subcontractor</p>
             <p className="text-slate-700 dark:text-slate-200">
-              {a.subcontractorName?.trim() || 'Self-assigned'}
+              {a.subcontractorIsSelf
+                ? 'Self-assigned'
+                : a.subcontractorName?.trim() || 'Unassigned'}
             </p>
           </div>
           <div>
@@ -271,6 +278,9 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
         <td className="px-4 py-3 min-w-[150px]">
           <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{a.clientName || '—'}</p>
           <p className="text-xs text-indigo-600 dark:text-indigo-400 font-mono font-medium">{a.moduleCode || '—'}</p>
+          {a.assignmentNumber?.trim() && (
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{a.assignmentNumber}</p>
+          )}
           {isSelfAssigned ? (
             <p className="text-xs text-indigo-500/80 dark:text-indigo-400/70 mt-0.5 font-medium">Self / ME</p>
           ) : hasNoSubName ? (
@@ -308,6 +318,17 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
           {(parseFloat(a.clientAdvance) || 0) > 0 && (
             <p className="text-xs text-slate-400 mt-0.5">
               Adv: {formatCurrency(a.clientAdvance)}
+              {!a.clientPaidStatus && (
+                <>
+                  {' '}
+                  · Due:{' '}
+                  <span className="text-amber-600 dark:text-amber-400 font-medium">
+                    {formatCurrency(
+                      calcClientOwes(a.clientPrice, a.clientAdvance, a.clientPaidStatus)
+                    )}
+                  </span>
+                </>
+              )}
             </p>
           )}
           <PaidBadge

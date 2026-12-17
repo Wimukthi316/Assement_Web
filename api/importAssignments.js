@@ -21,6 +21,7 @@ async function handler(req, res) {
       dateReceived: item.dateReceived || '',
       clientName: item.clientName || '',
       moduleCode: item.moduleCode || '',
+      assignmentNumber: item.assignmentNumber || '',
       dueDate: item.dueDate || '',
       clientPrice: parseFloat(item.clientPrice) || 0,
       clientAdvance: parseFloat(item.clientAdvance) || 0,
