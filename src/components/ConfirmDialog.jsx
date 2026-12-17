@@ -26,7 +26,7 @@ export default function ConfirmDialog({
         className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-sm"
         onClick={loading ? undefined : onCancel}
       />
-      <div className="relative z-10 w-full max-w-sm rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xl p-6">
+      <div className="relative z-10 w-full max-w-sm rounded-2xl bg-[var(--color-bg-elevated)] border border-slate-200 dark:border-slate-700 shadow-2xl p-6">
         <button
           onClick={onCancel}
           disabled={loading}

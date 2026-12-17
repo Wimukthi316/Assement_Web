@@ -57,7 +57,7 @@ function ClientBlock({ client }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors"
+        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)] dark:hover:bg-slate-700/40 transition-colors"
       >
         <span className="text-slate-400 shrink-0">
           {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
@@ -78,7 +78,7 @@ function ClientBlock({ client }) {
           {client.assignments.map((a) => (
             <div
               key={a.id}
-              className="rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/60 px-3 py-2.5"
+              className="rounded-xl bg-[var(--color-bg)] dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/60 px-3 py-2.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -344,7 +344,7 @@ export default function ModuleClustersPage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Filter modules… e.g. research001"
-                  className="w-full h-10 pl-9 pr-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100"
+                  className="w-full h-10 pl-9 pr-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100"
                 />
               </div>
 
@@ -369,7 +369,7 @@ export default function ModuleClustersPage() {
                     type="button"
                     disabled={deleting}
                     onClick={() => setCheckedCodes(new Set())}
-                    className="h-8 px-3 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+                    className="h-8 px-3 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)] dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
                   >
                     Clear
                   </button>
@@ -378,7 +378,7 @@ export default function ModuleClustersPage() {
             </div>
 
             {filtered.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-white/50 dark:bg-slate-800/40 px-6 py-16 text-center">
+              <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-[color-mix(in_oklab,var(--color-bg-elevated)_70%,transparent)] px-6 py-16 text-center">
                 <FileText size={28} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
                 <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
                   {query.trim()
@@ -425,7 +425,7 @@ export default function ModuleClustersPage() {
                               className={`flex items-start gap-2 px-3 py-2.5 transition-colors ${
                                 active
                                   ? 'bg-zinc-100 dark:bg-zinc-800 dark:bg-zinc-800'
-                                  : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'
+                                  : 'hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)] dark:hover:bg-slate-700/40'
                               }`}
                             >
                               <input

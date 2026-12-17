@@ -38,7 +38,7 @@ export default function TabNavigation({ activeTab, onTabChange, counts }) {
               role="tab"
               aria-selected={isActive}
               onClick={() => onTabChange(id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold whitespace-nowrap shrink-0 border-b-2 -mb-px transition-colors ${
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-3 text-sm font-semibold whitespace-nowrap shrink-0 border-b-2 -mb-px transition-colors ${
                 isActive
                   ? 'border-[var(--color-ink)] text-[var(--color-ink)]'
                   : 'border-transparent text-[var(--color-mute)] hover:text-[var(--color-ink-soft)]'

@@ -125,7 +125,7 @@ function PaidBadge({
         <div
           role="dialog"
           onClick={(e) => e.stopPropagation()}
-          className={`absolute z-30 left-0 top-full mt-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl p-2.5 ${
+          className={`absolute z-30 left-0 top-full mt-1.5 rounded-xl bg-[var(--color-bg-elevated)] border border-slate-200 dark:border-slate-700 shadow-xl p-2.5 ${
             needsPaidAt ? 'w-56' : 'w-48'
           }`}
         >
@@ -152,7 +152,7 @@ function PaidBadge({
                     // Selecting a date stamps the current time (still editable).
                     if (next) setPayTime(toTimeInputValue())
                   }}
-                  className="w-full h-8 px-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                  className="w-full h-8 px-2 text-xs rounded-lg bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                 />
               </div>
               <div>
@@ -163,7 +163,7 @@ function PaidBadge({
                   type="time"
                   value={payTime}
                   onChange={(e) => setPayTime(e.target.value)}
-                  className="w-full h-8 px-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                  className="w-full h-8 px-2 text-xs rounded-lg bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                 />
                 <p className="text-[10px] text-slate-400 mt-1">Auto-filled · editable</p>
               </div>
@@ -255,7 +255,7 @@ function RowExpandedDetails({ a }) {
   return (
     <tr>
       <td colSpan={99} className="px-6 pb-4 pt-0">
-        <div className="ml-0 p-4 rounded-xl bg-slate-50 dark:bg-slate-700/30 border border-slate-200 dark:border-slate-600 text-sm grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-3">
+        <div className="ml-0 p-4 rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/30 border border-slate-200 dark:border-slate-600 text-sm grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-3">
           <div>
             <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-0.5">Date Received</p>
             <p className="text-slate-700 dark:text-slate-200">{formatDate(a.dateReceived) || '—'}</p>
@@ -320,13 +320,13 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
       ? 'bg-rose-50/50 dark:bg-rose-900/15'
       : urgent
       ? 'bg-orange-50/60 dark:bg-orange-900/15 ring-1 ring-inset ring-orange-200/60 dark:ring-orange-800/40'
-      : 'bg-white dark:bg-slate-800'
-    : 'bg-white dark:bg-slate-800'
+      : 'bg-[var(--color-bg-elevated)]'
+    : 'bg-[var(--color-bg-elevated)]'
 
   return (
     <>
       <tr
-        className={`border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors cursor-pointer ${rowBase}`}
+        className={`border-b border-slate-100 dark:border-slate-700/50 hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)] dark:hover:bg-slate-700/30 transition-colors cursor-pointer ${rowBase}`}
         onClick={() => setExpanded((v) => !v)}
       >
         <td className="w-1 p-0">
@@ -505,7 +505,7 @@ export default function AssignmentTable({
 
   if (assignments.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+      <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl bg-[var(--color-bg-elevated)] border border-slate-200 dark:border-slate-700">
         <FileX size={40} className="text-slate-300 dark:text-slate-600 mb-3" />
         <p className="text-slate-500 dark:text-slate-400 font-medium">No assignments found</p>
         <p className="text-sm text-slate-400 dark:text-slate-500 mt-1">
@@ -520,7 +520,7 @@ export default function AssignmentTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
+            <tr className="bg-[var(--color-bg)] dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700">
               <th className="w-1 p-0" />
               <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Client / Module

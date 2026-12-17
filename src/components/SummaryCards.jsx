@@ -36,7 +36,7 @@ export default function SummaryCards({ summary, totalAssignments, scopeLabel = '
         </div>
       </div>
 
-      <div className="panel rounded-2xl overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-[var(--color-line)]">
+      <div className="panel rounded-2xl overflow-hidden grid grid-cols-2 md:grid-cols-4 divide-x divide-y md:divide-y-0 divide-[var(--color-line)]">
         <Cell
           className="anim-rise"
           label="Expected"

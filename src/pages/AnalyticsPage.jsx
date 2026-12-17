@@ -52,10 +52,10 @@ function StatCard({ icon: Icon, label, value, sub, iconBg, iconColor, valueColor
     <div className="panel rounded-2xl p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5 truncate">
             {label}
           </p>
-          <p className={`text-2xl font-bold leading-none ${valueColor}`}>{value}</p>
+          <p className={`text-xl sm:text-2xl font-bold leading-none break-words ${valueColor}`}>{value}</p>
           {sub && <p className="text-xs text-slate-400 dark:text-slate-500 mt-1.5">{sub}</p>}
         </div>
         <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
@@ -195,7 +195,7 @@ export default function AnalyticsPage() {
                       setFrom(e.target.value)
                       setPreset('custom')
                     }}
-                    className="h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                    className="h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                   />
                 </div>
                 <div>
@@ -210,7 +210,7 @@ export default function AnalyticsPage() {
                       setTo(e.target.value)
                       setPreset('custom')
                     }}
-                    className="h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                    className="h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                   />
                 </div>
                 <div>
@@ -220,7 +220,7 @@ export default function AnalyticsPage() {
                   <select
                     value={basis}
                     onChange={(e) => setBasis(e.target.value)}
-                    className="h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                    className="h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                   >
                     <option value="dateReceived">Date received</option>
                     <option value="dueDate">Due date</option>
@@ -230,7 +230,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Summary cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <StatCard
                 icon={CalendarRange}
                 label="Assignments"
@@ -270,7 +270,7 @@ export default function AnalyticsPage() {
             </div>
 
             {/* Secondary stats */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <StatCard
                 icon={AlertCircle}
                 label="Client Owes You"
@@ -336,7 +336,7 @@ export default function AnalyticsPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse">
                     <thead>
-                      <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      <tr className="bg-[var(--color-bg)] dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                         <th className="px-5 py-3 text-left">Who</th>
                         <th className="px-4 py-3 text-right">Jobs</th>
                         <th className="px-4 py-3 text-right">Paid to them</th>
@@ -350,7 +350,7 @@ export default function AnalyticsPage() {
                         <tr className="border-b border-slate-100 dark:border-slate-700/50 bg-zinc-100 dark:bg-zinc-800/40 dark:bg-teal-900/10">
                           <td className="px-5 py-3">
                             <div className="flex items-center gap-2.5">
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 dark:bg-teal-900/40 text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 text-[11px] font-bold shrink-0">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--color-bg)] dark:bg-teal-900/40 text-zinc-900 dark:text-zinc-200 text-[11px] font-bold shrink-0">
                                 <UserCheck size={11} /> ME
                               </span>
                               <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
@@ -385,7 +385,7 @@ export default function AnalyticsPage() {
                       {perSubcontractor.map((s) => (
                         <tr
                           key={s.name}
-                          className="border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors"
+                          className="border-b border-slate-100 dark:border-slate-700/50 hover:bg-[color-mix(in_oklab,var(--color-ink)_4%,transparent)] dark:hover:bg-slate-700/30 transition-colors"
                         >
                           <td className="px-5 py-3">
                             <div className="flex items-center gap-2.5">
@@ -421,7 +421,7 @@ export default function AnalyticsPage() {
                       ))}
                     </tbody>
                     <tfoot>
-                      <tr className="bg-slate-50 dark:bg-slate-700/40 font-bold text-slate-700 dark:text-slate-200">
+                      <tr className="bg-[var(--color-bg)] dark:bg-slate-700/40 font-bold text-slate-700 dark:text-slate-200">
                         <td className="px-5 py-3 text-sm">Total</td>
                         <td className="px-4 py-3 text-right text-sm tabular-nums">
                           {(selfWork?.count || 0) +

@@ -261,7 +261,7 @@ export default function ClientManager({
         role="dialog"
         aria-modal="true"
         aria-labelledby="directory-manager-title"
-        className="relative z-10 flex flex-col w-full max-w-lg max-h-[min(90vh,760px)] rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden"
+        className="relative z-10 flex flex-col w-full max-w-lg max-h-[min(90vh,760px)] rounded-2xl bg-[var(--color-bg-elevated)] border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden"
       >
         <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
           <div className="flex items-center gap-2.5">
@@ -291,7 +291,7 @@ export default function ClientManager({
               onClick={() => setTab('clients')}
               className={`flex items-center justify-center gap-1.5 h-9 rounded-lg text-sm font-semibold transition-colors ${
                 !isModules
-                  ? 'bg-white dark:bg-slate-800 text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 shadow-sm'
+                  ? 'bg-[var(--color-bg-elevated)] text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -304,7 +304,7 @@ export default function ClientManager({
               onClick={() => setTab('modules')}
               className={`flex items-center justify-center gap-1.5 h-9 rounded-lg text-sm font-semibold transition-colors ${
                 isModules
-                  ? 'bg-white dark:bg-slate-800 text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 shadow-sm'
+                  ? 'bg-[var(--color-bg-elevated)] text-zinc-900 dark:text-zinc-100 dark:text-zinc-200 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
@@ -323,7 +323,7 @@ export default function ClientManager({
               onChange={(e) => setName(e.target.value)}
               placeholder={isModules ? 'Add a module code…' : 'Add a client name…'}
               maxLength={120}
-              className="flex-1 h-10 px-3 text-sm rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100"
+              className="flex-1 h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100"
             />
             <button
               type="submit"
@@ -345,7 +345,7 @@ export default function ClientManager({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search…"
-                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
               />
             </div>
           </div>
@@ -427,7 +427,7 @@ export default function ClientManager({
                           onChange={(e) => setEditName(e.target.value)}
                           maxLength={120}
                           disabled={isSaving}
-                          className="flex-1 min-w-0 h-9 px-2.5 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-teal-300 dark:border-zinc-900 dark:border-zinc-100 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                          className="flex-1 min-w-0 h-9 px-2.5 text-sm rounded-lg bg-[var(--color-bg)] dark:bg-slate-700/50 border border-teal-300 dark:border-zinc-900 dark:border-zinc-100 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
                         />
                         <button
                           type="submit"
@@ -488,7 +488,7 @@ export default function ClientManager({
           )}
         </div>
 
-        <div className="shrink-0 px-5 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 space-y-2">
+        <div className="shrink-0 px-5 sm:px-6 py-3 border-t border-slate-200 dark:border-slate-700 bg-[var(--color-bg)] dark:bg-slate-800/60 space-y-2">
           {selectedCount > 0 && (
             <div className="flex items-center gap-2">
               <button
@@ -508,7 +508,7 @@ export default function ClientManager({
                 type="button"
                 onClick={() => setSelectedIds(new Set())}
                 disabled={busy}
-                className="h-9 px-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
+                className="h-9 px-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 hover:bg-[var(--color-bg-elevated)] dark:hover:bg-slate-700 disabled:opacity-50 transition-colors"
               >
                 Clear
               </button>

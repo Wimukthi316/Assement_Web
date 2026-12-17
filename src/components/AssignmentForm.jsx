@@ -92,7 +92,7 @@ function PaymentStatusControl({ value, onChange, paidTone = 'emerald' }) {
         className={`h-9 rounded-lg text-sm font-semibold transition-colors ${
           !value
             ? unpaidActive
-            : 'text-slate-500 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-600/50'
+            : 'text-slate-500 dark:text-slate-400 hover:bg-[var(--color-bg-elevated)]/80 dark:hover:bg-slate-600/50'
         }`}
       >
         Unpaid
@@ -105,7 +105,7 @@ function PaymentStatusControl({ value, onChange, paidTone = 'emerald' }) {
         className={`h-9 rounded-lg text-sm font-semibold transition-colors ${
           value
             ? paidActive
-            : 'text-slate-500 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-600/50'
+            : 'text-slate-500 dark:text-slate-400 hover:bg-[var(--color-bg-elevated)]/80 dark:hover:bg-slate-600/50'
         }`}
       >
         Paid
@@ -260,10 +260,10 @@ export default function AssignmentForm({
         role="dialog"
         aria-modal="true"
         aria-labelledby="assignment-form-title"
-        className="relative z-10 flex flex-col w-full max-w-2xl max-h-[min(92vh,880px)] rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden"
+        className="relative z-10 flex flex-col w-full max-w-2xl max-h-[min(92vh,880px)] rounded-2xl bg-[var(--color-bg-elevated)] border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden"
       >
         {/* Sticky header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0 bg-white dark:bg-slate-800">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-700 shrink-0 bg-[var(--color-bg-elevated)]">
           <div className="flex items-center gap-2.5">
             {isEdit ? (
               <Save size={18} className="text-teal-500" />
@@ -568,7 +568,7 @@ export default function AssignmentForm({
             </section>
 
             {/* Profit Preview */}
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-700/30 border border-slate-200 dark:border-slate-600">
+            <div className="p-4 rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/30 border border-slate-200 dark:border-slate-600">
               <div className="flex items-center gap-2">
                 <Calculator size={15} className="text-slate-400" />
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -596,7 +596,7 @@ export default function AssignmentForm({
           </div>
 
           {/* Sticky footer actions — always visible */}
-          <div className="shrink-0 flex gap-3 px-5 sm:px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+          <div className="shrink-0 flex gap-3 px-5 sm:px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-[var(--color-bg-elevated)]">
             <button
               type="button"
               onClick={onClose}

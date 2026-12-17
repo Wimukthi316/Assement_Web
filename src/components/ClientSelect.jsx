@@ -112,7 +112,7 @@ export default function ClientSelect({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-700/50 border text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100 ${
+        className={`w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100 ${
           hasError
             ? 'border-rose-400 focus:ring-rose-500/50'
             : 'border-slate-200 dark:border-slate-600'
@@ -128,7 +128,7 @@ export default function ClientSelect({
       {open && (
         <div
           role="listbox"
-          className="absolute z-30 mt-1.5 w-full rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden"
+          className="absolute z-30 mt-1.5 w-full rounded-xl bg-[var(--color-bg-elevated)] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden"
         >
           <div className="p-2 border-b border-slate-100 dark:border-slate-700">
             <div className="relative">
@@ -148,7 +148,7 @@ export default function ClientSelect({
                   }
                 }}
                 placeholder={labels.search}
-                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
               />
             </div>
           </div>
@@ -162,7 +162,7 @@ export default function ClientSelect({
                     key={c.id}
                     type="button"
                     onClick={() => pick(c.name)}
-                    className={`${rowBase} hover:bg-slate-50 dark:hover:bg-slate-700/40`}
+                    className={`${rowBase} hover:bg-[var(--color-bg)] dark:hover:bg-slate-700/40`}
                   >
                     <Icon size={14} className="text-slate-400 shrink-0" />
                     <span className="truncate flex-1 text-slate-700 dark:text-slate-200">{c.name}</span>
@@ -197,7 +197,7 @@ export default function ClientSelect({
             <button
               type="button"
               onClick={clearSelection}
-              className={`${rowBase} text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/40 rounded-lg`}
+              className={`${rowBase} text-slate-500 dark:text-slate-400 hover:bg-[var(--color-bg)] dark:hover:bg-slate-700/40 rounded-lg`}
             >
               <X size={14} className="shrink-0" />
               {labels.clear}

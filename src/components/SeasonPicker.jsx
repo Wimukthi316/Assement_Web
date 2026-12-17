@@ -11,7 +11,7 @@ export default function SeasonPicker({
 }) {
   if (!seasons.length) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-8 text-center">
+      <div className="rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-[var(--color-bg-elevated)] px-4 py-8 text-center">
         <Layers size={28} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
         <p className="text-sm font-medium text-slate-500 dark:text-slate-400">No closed seasons yet</p>
         <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
@@ -58,7 +58,7 @@ export default function SeasonPicker({
               className={`text-left rounded-2xl border p-4 transition-all cursor-pointer shrink-0 w-[min(100%,280px)] sm:w-[280px] ${
                 isSelected
                   ? 'border-teal-500 bg-zinc-100 dark:bg-zinc-800 dark:bg-zinc-800 dark:border-teal-400 shadow-sm ring-1 ring-teal-500/30'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
+                  : 'border-slate-200 dark:border-slate-700 bg-[var(--color-bg-elevated)] hover:border-slate-300 dark:hover:border-slate-600'
               }`}
             >
               <div className="flex items-start justify-between gap-2 mb-2">

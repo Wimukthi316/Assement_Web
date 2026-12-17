@@ -62,10 +62,10 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-bg)_86%,transparent)] backdrop-blur-md">
-      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-6 min-w-0">
+      <div className="max-w-screen-2xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-6 min-w-0">
           <Link to="/" className="flex items-baseline gap-2 min-w-0 shrink-0">
-            <span className="brand-word text-2xl text-[var(--color-ink)] truncate">AssignTrack</span>
+            <span className="brand-word text-xl sm:text-2xl text-[var(--color-ink)] truncate">AssignTrack</span>
             <span className="hidden md:inline text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--color-mute)]">
               Desk
             </span>

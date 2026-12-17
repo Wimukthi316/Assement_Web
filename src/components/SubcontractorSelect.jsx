@@ -118,7 +118,7 @@ export default function SubcontractorSelect({
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100"
+        className="w-full h-10 px-3 flex items-center justify-between gap-2 rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20 focus:border-zinc-900 dark:focus:border-zinc-100"
       >
         <span className="min-w-0 flex-1 text-left">{triggerLabel}</span>
         <ChevronDown
@@ -130,7 +130,7 @@ export default function SubcontractorSelect({
       {open && (
         <div
           role="listbox"
-          className="absolute z-30 mt-1.5 w-full rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden"
+          className="absolute z-30 mt-1.5 w-full rounded-xl bg-[var(--color-bg-elevated)] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden"
         >
           {/* Search */}
           <div className="p-2 border-b border-slate-100 dark:border-slate-700">
@@ -151,7 +151,7 @@ export default function SubcontractorSelect({
                   }
                 }}
                 placeholder="Search or type a new name…"
-                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                className="w-full h-9 pl-8 pr-3 text-sm rounded-lg bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
               />
             </div>
           </div>
@@ -178,7 +178,7 @@ export default function SubcontractorSelect({
                     key={s.id}
                     type="button"
                     onClick={() => pickSub(s.name)}
-                    className={`${rowBase} hover:bg-slate-50 dark:hover:bg-slate-700/40`}
+                    className={`${rowBase} hover:bg-[var(--color-bg)] dark:hover:bg-slate-700/40`}
                   >
                     <User size={14} className="text-slate-400 shrink-0" />
                     <span className="truncate flex-1 text-slate-700 dark:text-slate-200">{s.name}</span>
@@ -221,7 +221,7 @@ export default function SubcontractorSelect({
             <button
               type="button"
               onClick={clearSelection}
-              className={`${rowBase} text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700/40 rounded-lg`}
+              className={`${rowBase} text-slate-500 dark:text-slate-400 hover:bg-[var(--color-bg)] dark:hover:bg-slate-700/40 rounded-lg`}
             >
               <X size={14} className="shrink-0" />
               Leave unassigned (no subcontractor yet)

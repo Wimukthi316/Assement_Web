@@ -4,9 +4,9 @@
 
 /*
   AssignTrack — readable ink desk
-  Light: cool porcelain + near-black ink + emerald signal
+  Light: muted stone canvas (not harsh white) + soft ink + emerald signal
   Dark: zinc void + luminous type + soft lime profit
-  Typography: Plus Jakarta Sans for UI + headlines (no hard-to-read serif)
+  Typography: Plus Jakarta Sans for UI + headlines
 */
 
 @theme {
@@ -14,17 +14,18 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --color-bg: #f3f4f6;
-  --color-bg-elevated: #ffffff;
-  --color-ink: #0a0a0b;
+  /* Softened light palette — cool stone canvas, softer than white glare */
+  --color-bg: #cfd4de;
+  --color-bg-elevated: #e0e4eb;
+  --color-ink: #18181b;
   --color-ink-soft: #3f3f46;
-  --color-mute: #71717a;
-  --color-line: #e4e4e7;
-  --color-line-strong: #d4d4d8;
-  --color-accent: #0a0a0b;
-  --color-accent-fg: #fafafa;
-  --color-signal: #047857;
-  --color-warn: #c2410c;
+  --color-mute: #64647a;
+  --color-line: #c5cad4;
+  --color-line-strong: #aeb5c2;
+  --color-accent: #1c1c22;
+  --color-accent-fg: #f4f4f5;
+  --color-signal: #0f766e;
+  --color-warn: #b45309;
   --color-danger: #be123c;
   --color-info: #1d4ed8;
 }
@@ -70,13 +71,13 @@
   .font-mono, code, kbd { font-family: var(--font-mono); }
 }
 
-/* Page canvas — light: soft vignette; dark: deep void + faint highlight */
+/* Page canvas — light: muted stone wash; dark: deep void + faint highlight */
 .app-shell {
   min-height: 100vh;
   background-color: var(--color-bg);
   background-image:
-    radial-gradient(1200px 600px at 0% -10%, rgba(10, 10, 11, 0.04), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(29, 78, 216, 0.05), transparent 55%);
+    radial-gradient(1100px 520px at 8% -8%, rgba(28, 28, 34, 0.05), transparent 58%),
+    radial-gradient(900px 480px at 100% 0%, rgba(15, 118, 110, 0.04), transparent 55%);
   color: var(--color-ink);
 }
 .dark .app-shell {
@@ -141,16 +142,21 @@
   justify-content: center;
   gap: 0.4rem;
   height: 2.25rem;
-  padding: 0 0.85rem;
+  min-width: 2.25rem;
+  padding: 0 0.55rem;
   border-radius: 0.5rem;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-ink-soft);
-  background: transparent;
-  border: 1px solid var(--color-line);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-line-strong);
+}
+@media (min-width: 768px) {
+  .btn-ghost { padding: 0 0.85rem; }
 }
 .btn-ghost:hover {
-  background: color-mix(in oklab, var(--color-ink) 4%, transparent);
+  background: color-mix(in oklab, var(--color-ink) 6%, var(--color-bg-elevated));
+  color: var(--color-ink);
 }
 
 .field {
@@ -223,10 +229,9 @@
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #a1a1aa transparent;
+  scrollbar-width: none; /* hide until needed — avoids fake “always on” bars on short rows */
 }
-.dark .scroll-x { scrollbar-color: #3f3f46 transparent; }
+.scroll-x::-webkit-scrollbar { display: none; }
 
 *, *::before, *::after {
   transition-property: background-color, border-color, color;
