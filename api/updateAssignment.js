@@ -21,6 +21,13 @@ async function handler(req, res) {
     }
 
     const updates = sanitizeUpdates(picked)
+    // Season/archive flags are owned by season APIs only — never clobber via edit/pay.
+    delete updates.isArchived
+    delete updates.archivedAt
+    delete updates.seasonId
+    delete updates.userId
+    delete updates.id
+    delete updates.createdAt
 
     const collection = await getAssignmentsCollection()
 

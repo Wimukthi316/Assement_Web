@@ -91,7 +91,18 @@ export async function resetSeason() {
 }
 
 export async function archiveSettled() {
-  return request('/archiveSettled', { method: 'POST' })
+  return request('/archiveSettled', {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'settled' }),
+  })
+}
+
+/** Park Pending / In Progress in History; leave Completed on the board. */
+export async function archiveActiveOpen() {
+  return request('/archiveSettled', {
+    method: 'POST',
+    body: JSON.stringify({ mode: 'active' }),
+  })
 }
 
 export async function restoreSeason(seasonId) {

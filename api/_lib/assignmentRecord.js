@@ -92,9 +92,15 @@ export function buildAssignmentRecord(body, { userId, now = new Date().toISOStri
   }
 
   if (mode === 'import') {
-    record.isArchived = Boolean(body.isArchived)
-    record.archivedAt = body.archivedAt || null
-    record.seasonId = body.seasonId || null
+    // Infer archive from season metadata when older exports omitted isArchived.
+    const hasSeasonMeta = Boolean(body.archivedAt || body.seasonId)
+    record.isArchived =
+      body.isArchived === true ||
+      body.isArchived === 'Yes' ||
+      body.isArchived === 'yes' ||
+      (body.isArchived == null && hasSeasonMeta)
+    record.archivedAt = record.isArchived ? body.archivedAt || null : null
+    record.seasonId = record.isArchived ? body.seasonId || null : null
   } else {
     record.isArchived = false
     record.archivedAt = null

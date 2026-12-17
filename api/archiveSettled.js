@@ -3,33 +3,56 @@ import { withAuth } from './_lib/authMiddleware.js'
 import { getAssignmentsCollection } from './_lib/mongodb.js'
 import { isSettledAssignment } from './_lib/settlement.js'
 
+const OPEN_STATUSES = new Set(['Pending', 'In Progress'])
+
+function currentSeasonFilter(userId) {
+  return {
+    userId,
+    $or: [{ isArchived: { $ne: true } }, { isArchived: { $exists: false } }],
+  }
+}
+
+/**
+ * Archive helpers for the current season (same Hobby function, two modes):
+ *   mode: 'settled' (default) — Completed + fully paid only
+ *   mode: 'active'            — Pending / In Progress only (keeps Completed open)
+ *
+ * Both create a new History season and never delete rows.
+ */
 async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
   try {
+    const mode = (req.body?.mode || req.query?.mode || 'settled').toString().toLowerCase()
+    if (mode !== 'settled' && mode !== 'active') {
+      return res.status(400).json({ error: 'mode must be "settled" or "active"' })
+    }
+
     const collection = await getAssignmentsCollection()
+    const current = await collection.find(currentSeasonFilter(req.user.uid)).toArray()
 
-    const current = await collection
-      .find({
-        userId: req.user.uid,
-        $or: [{ isArchived: { $ne: true } }, { isArchived: { $exists: false } }],
-      })
-      .toArray()
+    const toArchive =
+      mode === 'active'
+        ? current.filter((a) => OPEN_STATUSES.has(a.assignmentStatus))
+        : current.filter(isSettledAssignment)
 
-    const settledIds = current.filter(isSettledAssignment).map((a) => a.id)
-    const remainingCount = current.length - settledIds.length
+    const remainingCount = current.length - toArchive.length
+    const archivedIds = toArchive.map((a) => a.id)
 
-    if (settledIds.length === 0) {
+    if (archivedIds.length === 0) {
       return res.status(200).json({
         success: true,
+        mode,
         archivedCount: 0,
         remainingCount,
         seasonId: null,
         archivedAt: null,
         message:
-          'No settled assignments to archive. An assignment must be Completed, paid by the client, priced, and settled with the subcontractor.',
+          mode === 'active'
+            ? 'No Pending / In Progress assignments to move. Completed jobs stay on the board.'
+            : 'No settled assignments to archive. An assignment must be Completed, paid by the client, priced, and settled with the subcontractor.',
       })
     }
 
@@ -37,7 +60,7 @@ async function handler(req, res) {
     const seasonId = randomUUID()
 
     const result = await collection.updateMany(
-      { userId: req.user.uid, id: { $in: settledIds } },
+      { userId: req.user.uid, id: { $in: archivedIds } },
       {
         $set: {
           isArchived: true,
@@ -50,19 +73,27 @@ async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
+      mode,
       archivedCount: result.modifiedCount,
       remainingCount,
       seasonId,
       archivedAt: now,
-      message: `Moved ${result.modifiedCount} settled assignment(s) to History.${
-        remainingCount > 0
-          ? ` ${remainingCount} assignment(s) stay open in the current season.`
-          : ' The current season is now empty.'
-      }`,
+      message:
+        mode === 'active'
+          ? `Moved ${result.modifiedCount} open assignment(s) to History. ${
+              remainingCount > 0
+                ? `${remainingCount} Completed job(s) stay in the current season.`
+                : 'The Active board is clear.'
+            }`
+          : `Moved ${result.modifiedCount} settled assignment(s) to History.${
+              remainingCount > 0
+                ? ` ${remainingCount} assignment(s) stay open in the current season.`
+                : ' The current season is now empty.'
+            }`,
     })
   } catch (error) {
     console.error('archiveSettled error:', error)
-    return res.status(500).json({ error: 'Failed to archive settled assignments' })
+    return res.status(500).json({ error: 'Failed to archive assignments' })
   }
 }
 
