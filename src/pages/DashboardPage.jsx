@@ -474,7 +474,8 @@ export default function DashboardPage() {
       const result = await deleteSeason(seasonToDelete.seasonId)
       setAssignments((prev) =>
         prev.filter((a) => {
-          if (!a.isArchived) return true
+          // Keep current-season rows; drop only the deleted History season.
+          if (a.isArchived !== true) return true
           if (seasonToDelete.seasonId === 'legacy') {
             return Boolean(a.seasonId)
           }
