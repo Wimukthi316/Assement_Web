@@ -322,10 +322,8 @@ export default function ModuleClustersPage() {
                       setSelectedCode(null)
                       setCheckedCodes(new Set())
                     }}
-                    className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors ${
-                      scope === s.id
-                        ? 'bg-zinc-900 dark:bg-zinc-100 text-white border-zinc-900 dark:border-zinc-100'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700'
+                    className={`px-3 py-1.5 text-sm font-semibold rounded-lg border transition-colors ${
+                      scope === s.id ? 'chip-active' : 'chip-idle'
                     }`}
                   >
                     {s.label}

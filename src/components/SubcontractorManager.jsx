@@ -177,7 +177,7 @@ export default function SubcontractorManager({
             <button
               type="submit"
               disabled={!name.trim() || adding}
-              className="flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-semibold bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-900 dark:bg-zinc-100 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shrink-0"
+              className="flex items-center gap-2 px-4 h-10 rounded-xl text-sm font-semibold bg-[var(--color-accent)] text-[var(--color-accent-fg)] hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0"
             >
               {adding ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
               Add

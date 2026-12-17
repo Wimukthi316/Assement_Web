@@ -12,8 +12,8 @@ export default function ConfirmDialog({
 }) {
   const confirmStyles =
     confirmVariant === 'primary'
-      ? 'bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-900 dark:bg-zinc-100 shadow-teal-700/15'
-      : 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/25'
+      ? 'bg-[var(--color-accent)] text-[var(--color-accent-fg)] hover:brightness-110'
+      : 'bg-rose-600 hover:bg-rose-700 text-white'
 
   const iconStyles =
     confirmVariant === 'primary'
@@ -58,7 +58,7 @@ export default function ConfirmDialog({
             <button
               onClick={onConfirm}
               disabled={loading}
-              className={`flex-1 h-10 rounded-xl text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed text-white transition-colors shadow-lg ${confirmStyles}`}
+              className={`flex-1 h-10 rounded-xl text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed transition-colors ${confirmStyles}`}
             >
               {loading ? 'Please wait...' : confirmLabel}
             </button>

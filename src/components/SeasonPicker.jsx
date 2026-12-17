@@ -75,7 +75,7 @@ export default function SeasonPicker({
                   <span
                     className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                       isSelected
-                        ? 'bg-zinc-900 dark:bg-zinc-100 text-white'
+                        ? 'bg-[var(--color-accent)] text-[var(--color-accent-fg)]'
                         : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
                     }`}
                   >

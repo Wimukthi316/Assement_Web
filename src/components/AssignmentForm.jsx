@@ -608,7 +608,7 @@ export default function AssignmentForm({
             <button
               type="submit"
               disabled={isBusy}
-              className="flex-1 h-11 rounded-xl text-sm font-semibold bg-zinc-900 dark:bg-zinc-100 hover:bg-zinc-900 dark:bg-zinc-100 disabled:opacity-60 disabled:cursor-not-allowed text-white transition-colors shadow-lg shadow-teal-700/15 flex items-center justify-center gap-2"
+              className="flex-1 h-11 rounded-xl text-sm font-semibold bg-[var(--color-accent)] text-[var(--color-accent-fg)] hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
               {isEdit ? <Save size={16} /> : <Plus size={16} />}
               {isBusy ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Assignment'}

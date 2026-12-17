@@ -3,15 +3,15 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  AssignTrack — "Ink Studio" editorial system
-  Light: cool porcelain + near-black ink + one emerald signal
-  Dark: true zinc void + luminous type + soft lime profit
-  Inspired by editorial finance dashboards (serif headlines, hairlines, ledger metrics)
+  AssignTrack — readable ink desk
+  Light: cool porcelain + near-black ink + emerald signal
+  Dark: zinc void + luminous type + soft lime profit
+  Typography: Plus Jakarta Sans for UI + headlines (no hard-to-read serif)
 */
 
 @theme {
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   --color-bg: #f3f4f6;
@@ -41,6 +41,7 @@
     overflow-x: hidden;
   }
   .dark {
+    color-scheme: dark;
     --color-bg: #09090b;
     --color-bg-elevated: #121214;
     --color-ink: #fafafa;
@@ -55,10 +56,16 @@
     --color-danger: #fb7185;
     --color-info: #60a5fa;
   }
+  select,
+  option {
+    color-scheme: inherit;
+    background-color: var(--color-bg-elevated);
+    color: var(--color-ink);
+  }
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: -0.02em;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
   .font-mono, code, kbd { font-family: var(--font-mono); }
 }
@@ -91,8 +98,8 @@
 .hairline { border-color: var(--color-line); }
 .brand-word {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.03em;
+  font-weight: 800;
+  letter-spacing: -0.04em;
   line-height: 0.95;
 }
 
@@ -112,6 +119,21 @@
 }
 .btn-primary:hover { filter: brightness(1.08); }
 .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+
+/* Active chip/toggle — always contrast-safe in light + dark */
+.chip-active {
+  background: var(--color-accent) !important;
+  color: var(--color-accent-fg) !important;
+  border-color: var(--color-accent) !important;
+}
+.chip-idle {
+  background: transparent;
+  color: var(--color-ink-soft);
+  border: 1px solid var(--color-line-strong);
+}
+.chip-idle:hover {
+  background: color-mix(in oklab, var(--color-ink) 6%, transparent);
+}
 
 .btn-ghost {
   display: inline-flex;
@@ -161,10 +183,11 @@
 }
 
 .metric-value {
-  font-family: var(--font-display);
-  font-size: clamp(1.6rem, 2.4vw, 2.15rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-family: var(--font-sans);
+  font-size: clamp(1.55rem, 2.2vw, 2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 
