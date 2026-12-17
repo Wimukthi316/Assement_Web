@@ -364,6 +364,24 @@ function RowExpandedDetails({ a }) {
               {formatCurrency(profit)}
             </p>
           </div>
+          {a.isGroupAssignment && Array.isArray(a.groupMembers) && a.groupMembers.length > 0 && (
+            <div className="col-span-full">
+              <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1.5">
+                Group members · {a.groupMembers.length}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {a.groupMembers.map((m) => (
+                  <span
+                    key={m}
+                    title={m}
+                    className="inline-flex max-w-full px-2 py-1 rounded-lg text-[11px] leading-snug font-medium bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600/80 break-words"
+                  >
+                    {m}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           {a.notes && (
             <div className="col-span-full">
               <p className="text-xs text-slate-400 font-medium uppercase tracking-wider mb-0.5">Notes</p>
@@ -425,29 +443,49 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, onStatusChange, toggli
           />
         </td>
 
-        <td className="px-4 py-3 min-w-[150px]">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{a.clientName || '—'}</p>
-            {a.isGroupAssignment && (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-[var(--color-signal)]/12 text-[var(--color-signal)] border border-[var(--color-signal)]/25">
-                {a.groupId ? a.groupId : 'Group'}
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-zinc-900 dark:text-zinc-100 dark:text-zinc-300 font-mono font-medium">{a.moduleCode || '—'}</p>
-          {a.assignmentNumber?.trim() && (
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{a.assignmentNumber}</p>
-          )}
-          {a.isGroupAssignment && Array.isArray(a.groupMembers) && a.groupMembers.length > 0 && (
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate" title={a.groupMembers.join(', ')}>
-              Members: {a.groupMembers.join(', ')}
+        <td className="px-4 py-3 max-w-[16rem] sm:max-w-[18rem] overflow-hidden">
+          <div className="min-w-0 max-w-full overflow-hidden">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <p
+                className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate min-w-0"
+                title={a.clientName || undefined}
+              >
+                {a.clientName || '—'}
+              </p>
+              {a.isGroupAssignment && (
+                <span
+                  className="inline-flex items-center max-w-[6.5rem] shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-[var(--color-signal)]/12 text-[var(--color-signal)] border border-[var(--color-signal)]/25 truncate"
+                  title={a.groupId || 'Group'}
+                >
+                  {a.groupId ? a.groupId : 'Group'}
+                </span>
+              )}
+            </div>
+            <p
+              className="text-xs text-zinc-900 dark:text-zinc-100 dark:text-zinc-300 font-mono font-medium truncate"
+              title={a.moduleCode || undefined}
+            >
+              {a.moduleCode || '—'}
             </p>
-          )}
-          {isSelfAssigned ? (
-            <p className="text-xs text-teal-500/80 dark:text-zinc-300/70 mt-0.5 font-medium">Self / ME</p>
-          ) : hasNoSubName ? (
-            <p className="text-xs text-slate-400 mt-0.5 italic">Unassigned</p>
-          ) : null}
+            {a.assignmentNumber?.trim() && (
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate" title={a.assignmentNumber}>
+                {a.assignmentNumber}
+              </p>
+            )}
+            {a.isGroupAssignment && Array.isArray(a.groupMembers) && a.groupMembers.length > 0 && (
+              <p
+                className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate"
+                title={a.groupMembers.join(', ')}
+              >
+                {a.groupMembers.length} members
+              </p>
+            )}
+            {isSelfAssigned ? (
+              <p className="text-xs text-teal-500/80 dark:text-zinc-300/70 mt-0.5 font-medium">Self / ME</p>
+            ) : hasNoSubName ? (
+              <p className="text-xs text-slate-400 mt-0.5 italic">Unassigned</p>
+            ) : null}
+          </div>
         </td>
 
         <td className="px-4 py-3 min-w-[120px]">
