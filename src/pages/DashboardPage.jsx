@@ -567,6 +567,10 @@ export default function DashboardPage() {
   }
 
   async function handleImport(data) {
+    if (!Array.isArray(data) || data.length === 0) {
+      setError('Import rejected: empty file would delete all your assignments')
+      return
+    }
     const historyCount = assignments.filter((a) => a.isArchived === true).length
     const warn =
       `Import ${data.length} record(s)?\n\n` +

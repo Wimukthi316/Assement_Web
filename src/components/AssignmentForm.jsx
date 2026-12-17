@@ -37,9 +37,18 @@ function toFormValues(assignment) {
     : null
   return {
     ...assignment,
-    clientPrice: assignment.clientPrice ? String(assignment.clientPrice) : '',
-    clientAdvance: assignment.clientAdvance ? String(assignment.clientAdvance) : '',
-    subcontractorPrice: assignment.subcontractorPrice ? String(assignment.subcontractorPrice) : '',
+    clientPrice:
+      assignment.clientPrice != null && assignment.clientPrice !== ''
+        ? String(assignment.clientPrice)
+        : '',
+    clientAdvance:
+      assignment.clientAdvance != null && assignment.clientAdvance !== ''
+        ? String(assignment.clientAdvance)
+        : '',
+    subcontractorPrice:
+      assignment.subcontractorPrice != null && assignment.subcontractorPrice !== ''
+        ? String(assignment.subcontractorPrice)
+        : '',
     subPaidDate:
       paidAt && !isNaN(paidAt) ? toDateInputValue(paidAt) : '',
     subPaidTime:
@@ -160,7 +169,7 @@ export default function AssignmentForm({
     }
     const price = parseFloat(form.clientPrice) || 0
     const advance = parseFloat(form.clientAdvance) || 0
-    if (form.clientAdvance !== '' && advance > price && price > 0) {
+    if (form.clientAdvance !== '' && advance > price) {
       errs.clientAdvance = 'Advance cannot be more than client price'
     }
     if (form.subcontractorPrice !== '' && isNaN(Number(form.subcontractorPrice))) {

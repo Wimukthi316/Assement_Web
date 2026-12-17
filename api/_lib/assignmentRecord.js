@@ -160,7 +160,14 @@ export function sanitizeUpdates(updates, { now = new Date().toISOString() } = {}
   }
 
   if (out.subcontractorPaidAt !== undefined && out.subcontractorPaidAt !== null) {
-    out.subcontractorPaidAt = normalizePaidAt(out.subcontractorPaidAt, { required: false, now })
+    out.subcontractorPaidAt = normalizePaidAt(out.subcontractorPaidAt, {
+      required: out.subcontractorPaidStatus === true,
+      now,
+    })
+  }
+  // Paid without a usable timestamp → stamp now (never leave paid+null).
+  if (out.subcontractorPaidStatus === true && !out.subcontractorPaidAt) {
+    out.subcontractorPaidAt = now
   }
 
   if (out.subcontractorIsSelf !== undefined) {

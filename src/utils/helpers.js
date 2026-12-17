@@ -437,9 +437,12 @@ export function applyFilters(assignments, filters, sortConfig, activeTab = 'acti
   if (filters.payment === 'clientUnpaid') {
     result = result.filter((a) => !a.clientPaidStatus)
   } else if (filters.payment === 'subUnpaid') {
-    result = result.filter((a) => !a.subcontractorPaidStatus)
+    result = result.filter((a) => getSubcontractorSettlement(a) === 'unpaid')
   } else if (filters.payment === 'anyUnpaid') {
-    result = result.filter((a) => !a.clientPaidStatus || !a.subcontractorPaidStatus)
+    result = result.filter(
+      (a) =>
+        !a.clientPaidStatus || getSubcontractorSettlement(a) === 'unpaid'
+    )
   }
 
   if (filters.assignment === 'unassigned') {

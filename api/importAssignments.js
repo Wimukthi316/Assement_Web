@@ -21,6 +21,13 @@ async function handler(req, res) {
       return res.status(400).json({ error: 'Expected an array of assignments' })
     }
 
+    // Never allow an empty payload to wipe the account.
+    if (assignments.length === 0) {
+      return res.status(400).json({
+        error: 'Import rejected: empty file would delete all your assignments',
+      })
+    }
+
     const now = new Date().toISOString()
     const seenIds = new Set()
     const records = []
@@ -51,9 +58,9 @@ async function handler(req, res) {
       records.push(record)
     }
 
-    if (assignments.length > 0 && records.length === 0) {
+    if (records.length === 0) {
       return res.status(400).json({
-        error: 'No valid assignments to import',
+        error: 'No valid assignments to import — existing data was left unchanged',
         skipped,
       })
     }
@@ -65,9 +72,7 @@ async function handler(req, res) {
     try {
       // Full replace for this account — prevents same-id ghosts beside History rows.
       await collection.deleteMany({ userId: req.user.uid })
-      if (records.length > 0) {
-        await collection.insertMany(records, { ordered: true })
-      }
+      await collection.insertMany(records, { ordered: true })
     } catch (writeError) {
       console.error('importAssignments write failed, restoring backup:', writeError)
       try {

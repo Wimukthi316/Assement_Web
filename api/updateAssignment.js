@@ -31,17 +31,29 @@ async function handler(req, res) {
 
     const collection = await getAssignmentsCollection()
 
-    // If only advance was sent, clamp against existing price when needed.
-    if (updates.clientAdvance !== undefined && updates.clientPrice === undefined) {
+    // Keep advance ≤ price when either money field is patched alone.
+    if (
+      (updates.clientAdvance !== undefined && updates.clientPrice === undefined) ||
+      (updates.clientPrice !== undefined && updates.clientAdvance === undefined)
+    ) {
       const existing = await collection.findOne(
         { id, userId: req.user.uid },
-        { projection: { clientPrice: 1 } }
+        { projection: { clientPrice: 1, clientAdvance: 1 } }
       )
       if (!existing) {
         return res.status(404).json({ error: 'Assignment not found' })
       }
-      const price = parseFloat(existing.clientPrice) || 0
-      if (updates.clientAdvance > price) updates.clientAdvance = price
+      const price =
+        updates.clientPrice !== undefined
+          ? updates.clientPrice
+          : parseFloat(existing.clientPrice) || 0
+      const advance =
+        updates.clientAdvance !== undefined
+          ? updates.clientAdvance
+          : parseFloat(existing.clientAdvance) || 0
+      if (advance > price) {
+        updates.clientAdvance = price
+      }
     }
 
     const result = await collection.findOneAndUpdate(
