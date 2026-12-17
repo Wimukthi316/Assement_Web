@@ -103,11 +103,14 @@ export function formatCurrency(value, { optional = false } = {}) {
   if (optional && (value === '' || value === null || value === undefined || isNaN(num) || num === 0)) {
     return '—'
   }
+  // Replace NBSP / narrow NBSP so long amounts can wrap on narrow screens
   return new Intl.NumberFormat('en-LK', {
     style: 'currency',
     currency: 'LKR',
     minimumFractionDigits: 2,
-  }).format(num || 0)
+  })
+    .format(num || 0)
+    .replace(/[\u00a0\u202f]/g, ' ')
 }
 
 // --- Calculation Helpers ---
