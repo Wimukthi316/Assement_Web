@@ -61,6 +61,42 @@ export function formatDate(dateStr) {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 
+export function formatDateTime(dateStr) {
+  if (!dateStr) return '—'
+  const d = new Date(dateStr)
+  if (isNaN(d)) return '—'
+  return d.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+/** Local YYYY-MM-DD for <input type="date"> */
+export function toDateInputValue(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date)
+  if (isNaN(d)) return ''
+  const tz = d.getTimezoneOffset() * 60000
+  return new Date(d.getTime() - tz).toISOString().slice(0, 10)
+}
+
+/** Local HH:mm for <input type="time"> */
+export function toTimeInputValue(date = new Date()) {
+  const d = date instanceof Date ? date : new Date(date)
+  if (isNaN(d)) return ''
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** Combine local date + time inputs into an ISO timestamp. */
+export function combineLocalDateTime(dateStr, timeStr) {
+  if (!dateStr) return null
+  const time = timeStr && /^\d{2}:\d{2}/.test(timeStr) ? timeStr.slice(0, 5) : '12:00'
+  const d = new Date(`${dateStr}T${time}:00`)
+  return isNaN(d) ? null : d.toISOString()
+}
+
 // --- Currency Helpers ---
 export function formatCurrency(value, { optional = false } = {}) {
   const num = parseFloat(value)

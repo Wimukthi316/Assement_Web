@@ -30,6 +30,9 @@ async function handler(req, res) {
       subcontractorName: item.subcontractorName || '',
       subcontractorPrice: item.subcontractorIsSelf ? 0 : parseFloat(item.subcontractorPrice) || 0,
       subcontractorPaidStatus: item.subcontractorIsSelf ? true : Boolean(item.subcontractorPaidStatus),
+      subcontractorPaidAt: item.subcontractorIsSelf || item.subcontractorPaidStatus
+        ? item.subcontractorPaidAt || now
+        : null,
       assignmentStatus: item.assignmentStatus || 'Pending',
       notes: item.notes || '',
       isArchived: Boolean(item.isArchived),

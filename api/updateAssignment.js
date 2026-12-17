@@ -30,6 +30,17 @@ async function handler(req, res) {
     }
     if (updates.subcontractorPaidStatus !== undefined) {
       updates.subcontractorPaidStatus = Boolean(updates.subcontractorPaidStatus)
+      // Keep paid-at in sync: set when marking paid, clear when unpaid.
+      if (!updates.subcontractorPaidStatus) {
+        updates.subcontractorPaidAt = null
+      } else if (updates.subcontractorPaidAt === undefined) {
+        updates.subcontractorPaidAt = new Date().toISOString()
+      }
+    }
+
+    if (updates.subcontractorPaidAt !== undefined && updates.subcontractorPaidAt !== null) {
+      const parsed = new Date(updates.subcontractorPaidAt)
+      updates.subcontractorPaidAt = isNaN(parsed) ? null : parsed.toISOString()
     }
 
     // Self-assigned ("ME"): owner keeps full profit and owes no payout, so the
@@ -39,6 +50,7 @@ async function handler(req, res) {
       if (updates.subcontractorIsSelf) {
         updates.subcontractorPrice = 0
         updates.subcontractorPaidStatus = true
+        updates.subcontractorPaidAt = updates.subcontractorPaidAt || new Date().toISOString()
       }
     }
 

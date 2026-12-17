@@ -43,6 +43,13 @@ async function handler(req, res) {
       subcontractorName: isSelf ? (body.subcontractorName || '').trim() : (body.subcontractorName || ''),
       subcontractorPrice: isSelf ? 0 : parseFloat(body.subcontractorPrice) || 0,
       subcontractorPaidStatus: isSelf ? true : Boolean(body.subcontractorPaidStatus),
+      subcontractorPaidAt: (() => {
+        if (isSelf) return body.subcontractorPaidAt || now
+        if (!body.subcontractorPaidStatus) return null
+        if (!body.subcontractorPaidAt) return now
+        const parsed = new Date(body.subcontractorPaidAt)
+        return isNaN(parsed) ? now : parsed.toISOString()
+      })(),
       assignmentStatus: body.assignmentStatus || 'Pending',
       notes: body.notes || '',
       isArchived: false,

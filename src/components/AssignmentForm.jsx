@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react'
 import { X, Save, Plus, Calculator, UserCheck } from 'lucide-react'
-import { generateId, calcProfit, calcClientOwes, formatCurrency } from '../utils/helpers.js'
+import {
+  generateId,
+  calcProfit,
+  calcClientOwes,
+  formatCurrency,
+  toDateInputValue,
+  toTimeInputValue,
+  combineLocalDateTime,
+  formatDateTime,
+} from '../utils/helpers.js'
 import SubcontractorSelect from './SubcontractorSelect.jsx'
 import ClientSelect from './ClientSelect.jsx'
 
@@ -17,16 +26,24 @@ const EMPTY_FORM = {
   subcontractorIsSelf: false,
   subcontractorPrice: '',
   subcontractorPaidStatus: false,
+  subcontractorPaidAt: null,
   assignmentStatus: 'Pending',
   notes: '',
 }
 
 function toFormValues(assignment) {
+  const paidAt = assignment.subcontractorPaidAt
+    ? new Date(assignment.subcontractorPaidAt)
+    : null
   return {
     ...assignment,
     clientPrice: assignment.clientPrice ? String(assignment.clientPrice) : '',
     clientAdvance: assignment.clientAdvance ? String(assignment.clientAdvance) : '',
     subcontractorPrice: assignment.subcontractorPrice ? String(assignment.subcontractorPrice) : '',
+    subPaidDate:
+      paidAt && !isNaN(paidAt) ? toDateInputValue(paidAt) : '',
+    subPaidTime:
+      paidAt && !isNaN(paidAt) ? toTimeInputValue(paidAt) : '',
   }
 }
 
@@ -105,7 +122,9 @@ export default function AssignmentForm({
   selfName = 'Me',
 }) {
   const isEdit = !!assignment
-  const [form, setForm] = useState(isEdit ? toFormValues(assignment) : { ...EMPTY_FORM })
+  const [form, setForm] = useState(
+    isEdit ? toFormValues(assignment) : { ...EMPTY_FORM, subPaidDate: '', subPaidTime: '' }
+  )
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -147,6 +166,13 @@ export default function AssignmentForm({
     if (form.subcontractorPrice !== '' && isNaN(Number(form.subcontractorPrice))) {
       errs.subcontractorPrice = 'Must be a number'
     }
+    if (
+      !form.subcontractorIsSelf &&
+      form.subcontractorPaidStatus &&
+      !form.subPaidDate
+    ) {
+      errs.subPaidDate = 'Select the date you paid the subcontractor'
+    }
     return errs
   }
 
@@ -158,8 +184,10 @@ export default function AssignmentForm({
       return
     }
     const isSelf = Boolean(form.subcontractorIsSelf)
+    const subPaid = isSelf ? true : Boolean(form.subcontractorPaidStatus)
+    const { subPaidDate, subPaidTime, ...formRest } = form
     const record = {
-      ...form,
+      ...formRest,
       id: isEdit ? form.id : generateId(),
       clientName: form.clientName.trim(),
       moduleCode: form.moduleCode.trim(),
@@ -169,7 +197,17 @@ export default function AssignmentForm({
       subcontractorIsSelf: isSelf,
       // Self-assigned ("ME"): keep 100% of the profit, no payout owed.
       subcontractorPrice: isSelf ? 0 : form.subcontractorPrice === '' ? 0 : parseFloat(form.subcontractorPrice) || 0,
-      subcontractorPaidStatus: isSelf ? true : Boolean(form.subcontractorPaidStatus),
+      subcontractorPaidStatus: subPaid,
+      subcontractorPaidAt: (() => {
+        if (!subPaid) return null
+        if (isSelf) {
+          return form.subcontractorPaidAt || new Date().toISOString()
+        }
+        return (
+          combineLocalDateTime(subPaidDate, subPaidTime || toTimeInputValue()) ||
+          new Date().toISOString()
+        )
+      })(),
       subcontractorName: form.subcontractorName?.trim() || '',
       createdAt: isEdit ? form.createdAt : new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -443,12 +481,78 @@ export default function AssignmentForm({
                     <Field label="Sub Payment Status">
                       <PaymentStatusControl
                         value={form.subcontractorPaidStatus}
-                        onChange={(paid) => set('subcontractorPaidStatus', paid)}
+                        onChange={(paid) => {
+                          if (paid) {
+                            const now = new Date()
+                            setForm((f) => ({
+                              ...f,
+                              subcontractorPaidStatus: true,
+                              subPaidDate: f.subPaidDate || toDateInputValue(now),
+                              subPaidTime: f.subPaidTime || toTimeInputValue(now),
+                            }))
+                            setErrors((e) => ({ ...e, subPaidDate: undefined }))
+                          } else {
+                            setForm((f) => ({
+                              ...f,
+                              subcontractorPaidStatus: false,
+                              subPaidDate: '',
+                              subPaidTime: '',
+                              subcontractorPaidAt: null,
+                            }))
+                          }
+                        }}
                       />
                       <p className="text-[11px] text-slate-400 mt-1.5">
-                        Default is Unpaid. Tap Paid after you pay the subcontractor.
+                        Default is Unpaid. Tap Paid after you pay the subcontractor — then set the date.
                       </p>
                     </Field>
+
+                    {form.subcontractorPaidStatus && (
+                      <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-900/15 border border-emerald-100 dark:border-emerald-800/40">
+                        <Field label="Paid on" required>
+                          <input
+                            type="date"
+                            className={`${inputClass} ${errors.subPaidDate ? 'border-rose-400 focus:ring-rose-500/50' : ''}`}
+                            value={form.subPaidDate || ''}
+                            onChange={(e) => {
+                              const next = e.target.value
+                              setForm((f) => ({
+                                ...f,
+                                subPaidDate: next,
+                                // Selecting a date stamps the current time (still editable).
+                                subPaidTime: next ? toTimeInputValue() : '',
+                              }))
+                              setErrors((err) => ({ ...err, subPaidDate: undefined }))
+                            }}
+                          />
+                          {errors.subPaidDate && (
+                            <p className="text-xs text-rose-500 mt-1">{errors.subPaidDate}</p>
+                          )}
+                        </Field>
+                        <Field label="Time">
+                          <input
+                            type="time"
+                            className={inputClass}
+                            value={form.subPaidTime || ''}
+                            onChange={(e) => set('subPaidTime', e.target.value)}
+                          />
+                          <p className="text-[11px] text-slate-400 mt-1.5">
+                            Auto-filled when you pick the date · you can edit it
+                          </p>
+                        </Field>
+                        {form.subPaidDate && (
+                          <p className="sm:col-span-2 text-xs text-emerald-700 dark:text-emerald-300">
+                            Will record:{' '}
+                            {formatDateTime(
+                              combineLocalDateTime(
+                                form.subPaidDate,
+                                form.subPaidTime || toTimeInputValue()
+                              )
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </>
                 )}
               </div>

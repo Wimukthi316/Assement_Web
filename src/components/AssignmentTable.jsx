@@ -1,6 +1,7 @@
 import { Pencil, Trash2, ChevronDown, ChevronUp, AlertTriangle, Clock, CheckCircle, Loader, FileX } from 'lucide-react'
 import {
   formatDate,
+  formatDateTime,
   formatCurrency,
   calcProfit,
   calcClientOwes,
@@ -8,6 +9,9 @@ import {
   isDueToday,
   isUrgentWarning,
   daysUntilDue,
+  toDateInputValue,
+  toTimeInputValue,
+  combineLocalDateTime,
 } from '../utils/helpers.js'
 import { useEffect, useRef, useState } from 'react'
 
@@ -32,18 +36,33 @@ function StatusBadge({ status }) {
 }
 
 /**
- * Paid/Unpaid badge with a tiny confirm popover so an accidental click
- * cannot flip the status. First click opens the menu; Confirm applies it.
+ * Paid/Unpaid badge with confirm popover.
+ * For subcontractor → Paid, also capture payment date + editable time.
  */
-function PaidBadge({ paid, label, onToggle, disabled = false, kind = 'client' }) {
+function PaidBadge({
+  paid,
+  label,
+  onToggle,
+  disabled = false,
+  kind = 'client',
+  paidAt = null,
+}) {
   const [open, setOpen] = useState(false)
+  const [payDate, setPayDate] = useState('')
+  const [payTime, setPayTime] = useState('')
   const wrapRef = useRef(null)
   const nextPaid = !paid
   const nextLabel = nextPaid ? 'Paid' : 'Unpaid'
   const kindLabel = kind === 'sub' ? 'subcontractor' : 'client'
+  const needsPaidAt = kind === 'sub' && nextPaid
 
   useEffect(() => {
     if (!open) return
+    if (needsPaidAt) {
+      const base = paidAt ? new Date(paidAt) : new Date()
+      setPayDate(toDateInputValue(isNaN(base) ? new Date() : base))
+      setPayTime(toTimeInputValue(isNaN(base) ? new Date() : base))
+    }
     function onDoc(e) {
       if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false)
     }
@@ -56,7 +75,7 @@ function PaidBadge({ paid, label, onToggle, disabled = false, kind = 'client' })
       document.removeEventListener('mousedown', onDoc)
       document.removeEventListener('keydown', onKey)
     }
-  }, [open])
+  }, [open, needsPaidAt, paidAt])
 
   const classes = `inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold transition-all ${
     paid
@@ -70,6 +89,19 @@ function PaidBadge({ paid, label, onToggle, disabled = false, kind = 'client' })
         {paid ? '✓' : '✗'} {label}
       </span>
     )
+  }
+
+  function handleConfirm() {
+    if (needsPaidAt) {
+      if (!payDate) return
+      const iso = combineLocalDateTime(payDate, payTime || toTimeInputValue())
+      if (!iso) return
+      setOpen(false)
+      onToggle({ paidAt: iso })
+      return
+    }
+    setOpen(false)
+    onToggle(kind === 'sub' ? { paidAt: null } : undefined)
   }
 
   return (
@@ -93,7 +125,9 @@ function PaidBadge({ paid, label, onToggle, disabled = false, kind = 'client' })
         <div
           role="dialog"
           onClick={(e) => e.stopPropagation()}
-          className="absolute z-30 left-0 top-full mt-1.5 w-48 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl p-2.5"
+          className={`absolute z-30 left-0 top-full mt-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl p-2.5 ${
+            needsPaidAt ? 'w-56' : 'w-48'
+          }`}
         >
           <p className="text-[11px] text-slate-500 dark:text-slate-400 px-1 mb-2 leading-snug">
             Mark this {kindLabel} as{' '}
@@ -102,6 +136,40 @@ function PaidBadge({ paid, label, onToggle, disabled = false, kind = 'client' })
             </span>
             ?
           </p>
+
+          {needsPaidAt && (
+            <div className="space-y-2 mb-2.5 px-0.5">
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  Paid on
+                </label>
+                <input
+                  type="date"
+                  value={payDate}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    setPayDate(next)
+                    // Selecting a date stamps the current time (still editable).
+                    if (next) setPayTime(toTimeInputValue())
+                  }}
+                  className="w-full h-8 px-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                  Time
+                </label>
+                <input
+                  type="time"
+                  value={payTime}
+                  onChange={(e) => setPayTime(e.target.value)}
+                  className="w-full h-8 px-2 text-xs rounded-lg bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                />
+                <p className="text-[10px] text-slate-400 mt-1">Auto-filled · editable</p>
+              </div>
+            </div>
+          )}
+
           <div className="flex gap-1.5">
             <button
               type="button"
@@ -112,11 +180,9 @@ function PaidBadge({ paid, label, onToggle, disabled = false, kind = 'client' })
             </button>
             <button
               type="button"
-              onClick={() => {
-                setOpen(false)
-                onToggle()
-              }}
-              className={`flex-1 h-8 rounded-lg text-xs font-semibold text-white transition-colors ${
+              onClick={handleConfirm}
+              disabled={needsPaidAt && !payDate}
+              className={`flex-1 h-8 rounded-lg text-xs font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                 nextPaid
                   ? 'bg-emerald-600 hover:bg-emerald-700'
                   : 'bg-amber-500 hover:bg-amber-600'
@@ -361,13 +427,19 @@ function TableRow({ a, onEdit, onDelete, onTogglePayment, togglingId, highlightU
                 paid={a.subcontractorPaidStatus}
                 label={a.subcontractorPaidStatus ? 'Paid' : 'Unpaid'}
                 kind="sub"
+                paidAt={a.subcontractorPaidAt}
                 disabled={isToggling || hasNoSubName}
                 onToggle={
                   onTogglePayment && !hasNoSubName
-                    ? () => onTogglePayment(a, 'subcontractorPaidStatus')
+                    ? (extras) => onTogglePayment(a, 'subcontractorPaidStatus', extras)
                     : undefined
                 }
               />
+              {a.subcontractorPaidStatus && a.subcontractorPaidAt && (
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Paid {formatDateTime(a.subcontractorPaidAt)}
+                </p>
+              )}
             </>
           )}
         </td>

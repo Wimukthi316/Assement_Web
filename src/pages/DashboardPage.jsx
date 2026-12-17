@@ -333,18 +333,27 @@ export default function DashboardPage() {
     setShowForm(true)
   }
 
-  async function handleTogglePayment(assignment, field) {
+  async function handleTogglePayment(assignment, field, extras = {}) {
     if (!assignment?.id || togglingId) return
     if (field !== 'clientPaidStatus' && field !== 'subcontractorPaidStatus') return
+
+    const nextValue = !assignment[field]
+    const payload = {
+      ...assignment,
+      [field]: nextValue,
+      updatedAt: new Date().toISOString(),
+    }
+
+    if (field === 'subcontractorPaidStatus') {
+      payload.subcontractorPaidAt = nextValue
+        ? extras.paidAt || new Date().toISOString()
+        : null
+    }
 
     setTogglingId(assignment.id)
     setError(null)
     try {
-      const saved = await updateAssignment({
-        ...assignment,
-        [field]: !assignment[field],
-        updatedAt: new Date().toISOString(),
-      })
+      const saved = await updateAssignment(payload)
       setAssignments((prev) => prev.map((a) => (a.id === saved.id ? saved : a)))
     } catch (err) {
       setError(err.message || 'Failed to update payment status')
