@@ -8,14 +8,21 @@ import {
   Users,
   UserCheck,
   CalendarRange,
-  BarChart3,
+  Layers,
   AlertCircle,
   CheckCircle2,
   Clock,
   Loader,
 } from 'lucide-react'
 import { fetchAssignments } from '../services/api.js'
-import { getAnalytics, formatCurrency } from '../utils/helpers.js'
+import {
+  getAnalytics,
+  formatCurrency,
+  formatSeasonClosedDate,
+  getCurrentAssignments,
+  getHistoryAssignments,
+  getSeasonGroups,
+} from '../utils/helpers.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 import MobileBottomNav from '../components/MobileBottomNav.jsx'
@@ -79,6 +86,8 @@ export default function AnalyticsPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [basis, setBasis] = useState('dateReceived')
+  /** current | all | history | season:<id> */
+  const [seasonFilter, setSeasonFilter] = useState('current')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -107,9 +116,48 @@ export default function AnalyticsPage() {
     }
   }
 
+  const seasonGroups = useMemo(
+    () => getSeasonGroups(getHistoryAssignments(assignments)),
+    [assignments]
+  )
+
+  const scopedAssignments = useMemo(() => {
+    if (seasonFilter === 'current') return getCurrentAssignments(assignments)
+    if (seasonFilter === 'history') return getHistoryAssignments(assignments)
+    if (seasonFilter === 'all') return assignments
+    if (seasonFilter.startsWith('season:')) {
+      const id = seasonFilter.slice('season:'.length)
+      return getHistoryAssignments(assignments).filter(
+        (a) => (a.seasonId || 'legacy') === id
+      )
+    }
+    return getCurrentAssignments(assignments)
+  }, [assignments, seasonFilter])
+
+  const seasonLabel = useMemo(() => {
+    if (seasonFilter === 'current') return 'Current season'
+    if (seasonFilter === 'history') return 'All history'
+    if (seasonFilter === 'all') return 'All seasons'
+    if (seasonFilter.startsWith('season:')) {
+      const id = seasonFilter.slice('season:'.length)
+      const match = seasonGroups.find((s) => s.seasonId === id)
+      return match?.label || 'Closed season'
+    }
+    return 'Current season'
+  }, [seasonFilter, seasonGroups])
+
+  // Drop a deleted/missing closed-season selection back to history overview
+  useEffect(() => {
+    if (!seasonFilter.startsWith('season:')) return
+    const id = seasonFilter.slice('season:'.length)
+    if (!seasonGroups.some((s) => s.seasonId === id)) {
+      setSeasonFilter('history')
+    }
+  }, [seasonFilter, seasonGroups])
+
   const { totals, perSubcontractor, selfWork } = useMemo(
-    () => getAnalytics(assignments, { from: from || null, to: to || null, basis }),
-    [assignments, from, to, basis]
+    () => getAnalytics(scopedAssignments, { from: from || null, to: to || null, basis }),
+    [scopedAssignments, from, to, basis]
   )
 
   const subProfitTotal = useMemo(
@@ -130,8 +178,18 @@ export default function AnalyticsPage() {
 
   const rangeLabel =
     from || to
-      ? `${from || '…'} → ${to || 'today'}`
-      : 'All time'
+      ? `${seasonLabel} · ${from || '…'} → ${to || 'today'}`
+      : `${seasonLabel} · All time`
+
+  const seasonSelectValue = seasonFilter.startsWith('season:')
+    ? seasonFilter
+    : ''
+
+  const SEASON_CHIPS = [
+    { id: 'current', label: 'Current season' },
+    { id: 'history', label: 'All history' },
+    { id: 'all', label: 'All seasons' },
+  ]
 
   return (
     <div className="app-shell with-mobile-nav">
@@ -160,72 +218,132 @@ export default function AnalyticsPage() {
           <LoadingState />
         ) : (
           <>
-            {/* Date range controls */}
-            <div className="panel rounded-2xl p-4 sm:p-5 space-y-4">
-              <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
-                <CalendarRange size={16} />
-                <span className="text-xs font-bold uppercase tracking-widest">Date Range</span>
+            {/* Season + date range controls */}
+            <div className="panel rounded-2xl p-4 sm:p-5 space-y-5">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                  <Layers size={16} />
+                  <span className="text-xs font-bold uppercase tracking-widest">Season</span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {SEASON_CHIPS.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setSeasonFilter(chip.id)}
+                      className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                        seasonFilter === chip.id
+                          ? 'chip-active border'
+                          : 'chip-idle'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="min-w-[min(100%,18rem)] flex-1">
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                      Closed season
+                    </label>
+                    <select
+                      value={seasonSelectValue}
+                      onChange={(e) => {
+                        const v = e.target.value
+                        setSeasonFilter(v || 'history')
+                      }}
+                      className="w-full h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                    >
+                      <option value="">
+                        {seasonGroups.length
+                          ? 'Pick a closed season…'
+                          : 'No closed seasons yet'}
+                      </option>
+                      {seasonGroups.map((s) => (
+                        <option key={s.seasonId} value={`season:${s.seasonId}`}>
+                          {s.label} · {s.count} jobs · closed{' '}
+                          {formatSeasonClosedDate(s.archivedAt)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className="text-xs text-slate-400 dark:text-slate-500 pb-2.5">
+                    {scopedAssignments.length} assignment
+                    {scopedAssignments.length === 1 ? '' : 's'} in scope
+                    {from || to ? ' before date filter' : ''}
+                  </p>
+                </div>
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {PRESETS.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => applyPreset(p.id)}
-                    className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
-                      preset === p.id
-                        ? 'chip-active border'
-                        : 'chip-idle'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
+              <div className="border-t border-slate-100 dark:border-slate-700/60 pt-5 space-y-3">
+                <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                  <CalendarRange size={16} />
+                  <span className="text-xs font-bold uppercase tracking-widest">Date Range</span>
+                </div>
 
-              <div className="flex flex-wrap items-end gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                    From
-                  </label>
-                  <input
-                    type="date"
-                    value={from}
-                    max={to || undefined}
-                    onChange={(e) => {
-                      setFrom(e.target.value)
-                      setPreset('custom')
-                    }}
-                    className="h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
-                  />
+                <div className="flex flex-wrap gap-2">
+                  {PRESETS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => applyPreset(p.id)}
+                      className={`px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors ${
+                        preset === p.id
+                          ? 'chip-active border'
+                          : 'chip-idle'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                    To
-                  </label>
-                  <input
-                    type="date"
-                    value={to}
-                    min={from || undefined}
-                    onChange={(e) => {
-                      setTo(e.target.value)
-                      setPreset('custom')
-                    }}
-                    className="h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                    Date basis
-                  </label>
-                  <select
-                    value={basis}
-                    onChange={(e) => setBasis(e.target.value)}
-                    className="h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
-                  >
-                    <option value="dateReceived">Date received</option>
-                    <option value="dueDate">Due date</option>
-                  </select>
+
+                <div className="flex flex-wrap items-end gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                      From
+                    </label>
+                    <input
+                      type="date"
+                      value={from}
+                      max={to || undefined}
+                      onChange={(e) => {
+                        setFrom(e.target.value)
+                        setPreset('custom')
+                      }}
+                      className="h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                      To
+                    </label>
+                    <input
+                      type="date"
+                      value={to}
+                      min={from || undefined}
+                      onChange={(e) => {
+                        setTo(e.target.value)
+                        setPreset('custom')
+                      }}
+                      className="h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                      Date basis
+                    </label>
+                    <select
+                      value={basis}
+                      onChange={(e) => setBasis(e.target.value)}
+                      className="h-10 px-3 text-sm rounded-xl bg-[var(--color-bg)] dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-zinc-900/20 dark:focus:ring-zinc-100/20"
+                    >
+                      <option value="dateReceived">Date received</option>
+                      <option value="dueDate">Due date</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             </div>
